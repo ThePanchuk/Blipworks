@@ -1,0 +1,158 @@
+/**
+ * Zustand der Anwendung: aktuelles Rezept, Verlauf für Rückgängig/Wiederholen, gewählter Reiter.
+ * Reines TypeScript ohne React – die Oberfläche hängt sich über subscribe/getState an
+ * (useSyncExternalStore), Tests rufen die Methoden direkt auf.
+ */
+import {
+  categoryLabel,
+  cloneRecipe,
+  freshSeed,
+  generate,
+  mutate,
+  normalizeRecipe,
+  presetRecipe,
+  type CategoryId,
+  type Mode,
+  type Recipe,
+} from '../engine';
+
+export type TabId = 'basics' | 'layers' | 'effects' | 'export';
+
+export interface AppState {
+  recipe: Recipe;
+  /** Laufende Nummer für Namen wie „Coin 07“. */
+  counter: number;
+  past: Recipe[];
+  future: Recipe[];
+  tab: TabId;
+}
+
+const HISTORY_LIMIT = 100;
+
+export function soundName(category: CategoryId, n: number): string {
+  return `${categoryLabel(category)} ${String(n).padStart(2, '0')}`;
+}
+
+export class SoundStore {
+  private state: AppState;
+  private readonly listeners = new Set<() => void>();
+  /** Gleicher Schlüssel hintereinander (z. B. ein Regler wird gezogen) = ein Rückgängig-Schritt. */
+  private mergeKey: string | null = null;
+
+  constructor(
+    init: { recipe?: Recipe; counter?: number } = {},
+    private readonly seeds: () => number = freshSeed,
+  ) {
+    const counter = init.counter ?? 1;
+    const recipe = init.recipe ?? { ...presetRecipe('coin', 'retro'), name: soundName('coin', counter) };
+    this.state = { recipe, counter, past: [], future: [], tab: 'basics' };
+  }
+
+  getState = (): AppState => this.state;
+
+  subscribe = (fn: () => void): (() => void) => {
+    this.listeners.add(fn);
+    return () => {
+      this.listeners.delete(fn);
+    };
+  };
+
+  get canUndo(): boolean {
+    return this.state.past.length > 0;
+  }
+  get canRedo(): boolean {
+    return this.state.future.length > 0;
+  }
+
+  private set(patch: Partial<AppState>): void {
+    this.state = { ...this.state, ...patch };
+    for (const l of this.listeners) l();
+  }
+
+  private commit(next: Recipe, mergeKey: string | null = null, extra: Partial<AppState> = {}): void {
+    const merge = mergeKey !== null && mergeKey === this.mergeKey;
+    this.mergeKey = mergeKey;
+    this.set({
+      ...extra,
+      recipe: next,
+      past: merge ? this.state.past : [...this.state.past, this.state.recipe].slice(-HISTORY_LIMIT),
+      future: [],
+    });
+  }
+
+  /** Neuer Sound mit nächster laufender Nummer im Namen. */
+  private fresh(r: Recipe): void {
+    const n = this.state.counter + 1;
+    this.commit({ ...r, name: soundName(r.category, n) }, null, { counter: n });
+  }
+
+  pickCategory(category: CategoryId): void {
+    this.fresh(presetRecipe(category, this.state.recipe.mode));
+  }
+
+  setMode(mode: Mode): void {
+    if (mode === this.state.recipe.mode) return;
+    this.fresh(presetRecipe(this.state.recipe.category, mode));
+  }
+
+  /** Grundrezept der aktuellen Kategorie, ohne Zufall. */
+  newSound(): void {
+    this.fresh(presetRecipe(this.state.recipe.category, this.state.recipe.mode));
+  }
+
+  generate(): void {
+    const { category, mode } = this.state.recipe;
+    this.fresh(generate(category, mode, this.seeds()));
+  }
+
+  mutate(): void {
+    const r = this.state.recipe;
+    this.commit({ ...mutate(r, this.seeds()), name: r.name });
+  }
+
+  /**
+   * Ändert das Rezept über eine Arbeitskopie. Das Ergebnis wird normalisiert;
+   * ändert sich dabei nichts, entsteht auch kein Rückgängig-Schritt.
+   */
+  edit(fn: (draft: Recipe) => void, mergeKey?: string): void {
+    const draft = cloneRecipe(this.state.recipe);
+    fn(draft);
+    const next = normalizeRecipe(draft);
+    if (JSON.stringify(next) === JSON.stringify(this.state.recipe)) return;
+    this.commit(next, mergeKey ?? null);
+  }
+
+  /** Regler losgelassen: die nächste Änderung beginnt einen neuen Rückgängig-Schritt. */
+  endGesture(): void {
+    this.mergeKey = null;
+  }
+
+  rename(name: string): void {
+    this.edit((d) => {
+      d.name = name;
+    });
+  }
+
+  /** Rezept aus Datei oder JSON-Dialog übernehmen. */
+  load(recipe: Recipe): void {
+    this.commit(normalizeRecipe(recipe));
+  }
+
+  undo(): void {
+    const { past, future, recipe } = this.state;
+    if (!past.length) return;
+    this.mergeKey = null;
+    this.set({ recipe: past[past.length - 1], past: past.slice(0, -1), future: [recipe, ...future] });
+  }
+
+  redo(): void {
+    const { past, future, recipe } = this.state;
+    if (!future.length) return;
+    this.mergeKey = null;
+    this.set({ recipe: future[0], past: [...past, recipe], future: future.slice(1) });
+  }
+
+  setTab(tab: TabId): void {
+    if (tab !== this.state.tab) this.set({ tab });
+  }
+}

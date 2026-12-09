@@ -31,7 +31,43 @@
 - **Prüfstand** unter http://localhost:3100: Modus, Kategorie, Play (Leertaste), Generate, Mutate,
   Wellenform, Rezept als JSON ansehen und ändern.
 
-Offen für später: Kategorie-Knöpfe zeigen ihre Beschreibung nur als Tooltip – kommt in Etappe 2 in
-die XP-Aufgabenleiste.
 
-Nächster Schritt: Feedback zum Klang, dann Etappe 2 (XP-Oberfläche).
+
+## 2026-12-09 – Etappe 2: XP-Oberfläche ✅
+
+Nutzerwunsch dazu: **alle Knöpfe im XP-Stil.**
+
+- **XP-Bausteine** (`src/ui/xp/`, Aussehen komplett in `xp.css`): Druckknopf mit allen XP-Zuständen
+  (normal, Hover mit oranger Innenkante, gedrückt, Fokus mit blauer Innenkante und gepunktetem
+  Rahmen, gesperrt, Standardknopf), flache Werkzeugleisten-Knöpfe, Fenster-Knöpfe der Titelleiste,
+  Menüleiste mit Aufklappmenüs, Optionsfelder, Kontrollkästchen, Auswahllisten, Trackbar-Regler,
+  Reiter, aufklappbare Kästen der Aufgabenleiste, Gruppenrahmen, Statusleiste, Sprechblase, Dialog.
+  Alle Symbole selbst gezeichnet.
+- **Hauptfenster** (`src/ui/App.tsx`): Titelleiste „<Name> - Blipworks“ (Maximieren wechselt
+  Rahmen/Vollbild; Minimieren/Schließen melden, dass sie in der Desktop-App funktionieren),
+  Menü File/Edit/View/Sound/Tools/Help, Werkzeugleiste, Aufgabenleiste (Sound tasks, Sound library,
+  Details mit umbenennbarem Namen), Sound style, Vorschau mit Wellenform, Abspiel-Linie und
+  Zeitangabe (Klick auf die Welle spielt ab), Reiter **Basics** (Pitch, Sweep, Jump, Length,
+  Attack, Hold, Vibrato, Wobble speed), **Layers** (Wellenform, Pulsbreite, Rauschfarbe, Level,
+  Detune, Grain je Ebene), **Effects** (Brightness, Filter sweep, Resonance, Drive, Bitcrush, Room),
+  **Export** (Hinweis + Rezept speichern/öffnen). Statusleiste zeigt Hilfetexte zu Menüs,
+  Knöpfen und Reglern.
+- **Store** (`src/app/store.ts`): Rückgängig/Wiederholen (100 Schritte), ein Reglerzug = ein
+  Schritt; Änderungen ohne Wirkung erzeugen keinen Schritt.
+- **Regler-Definitionen** (`src/app/params.ts`): Umrechnung linear/logarithmisch, Anzeige mit
+  Einheiten; Sweep ist gesperrt, solange Jump an ist, Wobble speed, solange Vibrato aus ist.
+- **Tastatur**: Leertaste/P Play, Esc Stop, G Generate, M Mutate, 1–8 Kategorien, Strg+Z/Y,
+  Strg+N/O/S, F1 Kürzel-Liste, F2 Umbenennen, Alt+Buchstabe öffnet Menüs, Pfeiltasten in Menüs,
+  Reitern, Optionsfeldern und Kategorienliste.
+- **Rezept als .blip-Datei** speichern und öffnen; Dialog „Edit recipe as text“ (JSON).
+- Auto-play (Tools-Menü, Standard an): jede Änderung wird sofort angespielt, Regler beim Loslassen.
+- Letzter Sound wird im Browser gemerkt und beim Neuladen wiederhergestellt.
+- Handy-Ansicht: Aufgabenleiste rutscht unter die Bearbeitung, Regler einspaltig.
+- Prüfstand aus Etappe 1 entfernt (JSON-Ansicht lebt im Dialog weiter).
+- **64 Tests** grün (neu: Store, Rückgängig, Regler-Umrechnungen), Typprüfung und Build sauber.
+  Im Browser geprüft: Menüs mit Maus und Tastatur, Hover-/Druck-Zustände, Regler + Rückgängig,
+  Tastenkürzel, Dialoge mit Fokusfalle und Esc, Fehlermeldung, Wiederherstellen nach Neuladen,
+  Handy-Breite.
+
+Nächster Schritt: Feedback des Nutzers, dann Etappe 3 (Ebenen hinzufügen/löschen, Stumm/Solo,
+eigene Hüllkurve je Ebene, FM und Modal).

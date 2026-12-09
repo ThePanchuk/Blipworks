@@ -1,0 +1,576 @@
+/** Hauptfenster von Blipworks im XP-Stil. */
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
+import { CATEGORIES, categoryLabel, parseRecipe, serializeRecipe, waveformPath, type CategoryId, type Mode, type Recipe } from '../engine';
+import type { ParamDef } from '../app/params';
+import { downloadRecipe, pickRecipeFile, renderCached } from '../app/session';
+import type { SoundStore, TabId } from '../app/store';
+import { playSamples, stopPlayback } from '../audio/player';
+import { BasicsTab, EffectsTab, ExportTab, LayersTab, WaveDisplay } from './panels';
+import type { SliderHandlers } from './ParamSlider';
+import { Balloon, Button, Group, Radio, Tabs, TaskPanel, ToolButton, ToolSeparator } from './xp/controls';
+import { AppIcon, DiceIcon, ExportIcon, InfoIcon, NewIcon, OpenIcon, PlayIcon, SaveIcon, StopIcon, UndoIcon, WandIcon } from './xp/icons';
+import { MenuBar, type MenuDef } from './xp/MenuBar';
+import { Dialog, TitleBar } from './xp/Window';
+import './app.css';
+
+const TABS: readonly { id: TabId; label: string }[] = [
+  { id: 'basics', label: 'Basics' },
+  { id: 'layers', label: 'Layers' },
+  { id: 'effects', label: 'Effects' },
+  { id: 'export', label: 'Export' },
+];
+
+const MODE_NAME: Record<Mode, string> = { retro: 'Retro 8-bit', realistic: 'Realistic' };
+const MODE_NOTE: Record<Mode, string> = {
+  retro: 'Console-style waves, bitcrushed, tiny and punchy.',
+  realistic: 'Smooth waves, filtered noise and room – closer to real life.',
+};
+
+const SHORTCUTS: readonly [string, string][] = [
+  ['Space or P', 'Play the sound'],
+  ['Esc', 'Stop playback'],
+  ['G', 'Generate a new sound'],
+  ['M', 'Mutate the current sound'],
+  ['1 – 8', 'Pick a sound category'],
+  ['Ctrl+Z / Ctrl+Y', 'Undo / Redo'],
+  ['Ctrl+N', 'New sound from the category preset'],
+  ['Ctrl+O / Ctrl+S', 'Open / save a recipe'],
+  ['F2', 'Rename the sound'],
+  ['F1', 'Show this list'],
+  ['Alt+letter', 'Open a menu (File, Edit, View, Sound, Tools, Help)'],
+];
+
+type DialogId = 'about' | 'keys' | 'recipe' | null;
+
+/** Ziel einer Taste ist ein Eingabefeld, in dem Buchstaben getippt werden. */
+function isTyping(t: EventTarget | null): boolean {
+  return t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || (t instanceof HTMLInputElement && t.type !== 'range');
+}
+/** Ziel ist ein Bedienelement, das die Leertaste selbst braucht. */
+function usesSpace(t: EventTarget | null): boolean {
+  return isTyping(t) || t instanceof HTMLButtonElement || (t instanceof HTMLElement && t.getAttribute('role') === 'menuitem');
+}
+
+export function App({ store }: { store: SoundStore }) {
+  const state = useSyncExternalStore(store.subscribe, store.getState);
+  const r = state.recipe;
+  const result = useMemo(() => renderCached(r), [r]);
+  const path = useMemo(() => waveformPath(result.samples, 600, 100), [result]);
+
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [showTasks, setShowTasks] = useState(true);
+  const [showStatus, setShowStatus] = useState(true);
+  const [panels, setPanels] = useState({ tasks: true, library: true, details: true });
+  const [maximized, setMaximized] = useState(false);
+  const [hint, setHint] = useState('');
+  const [dialog, setDialog] = useState<DialogId>(null);
+  const [balloon, setBalloon] = useState<{ title: string; text: string } | null>(null);
+  const [play, setPlay] = useState({ id: 0, on: false });
+  const nameRef = useRef<HTMLInputElement>(null);
+  const balloonTimer = useRef(0);
+
+  const say = useCallback((text: string, title = 'Blipworks') => {
+    setBalloon({ title, text });
+    clearTimeout(balloonTimer.current);
+    balloonTimer.current = window.setTimeout(() => setBalloon(null), 5000);
+  }, []);
+
+  const doPlay = useCallback(() => {
+    const res = renderCached(store.getState().recipe);
+    playSamples(res.samples, res.sampleRate);
+    setPlay((p) => ({ id: p.id + 1, on: true }));
+  }, [store]);
+
+  const doStop = useCallback(() => {
+    stopPlayback();
+    setPlay((p) => ({ ...p, on: false }));
+  }, []);
+
+  /** Befehl ausführen und – wenn eingeschaltet – gleich anhören. */
+  const run = useCallback(
+    (fn: () => void) => {
+      fn();
+      if (autoPlay) doPlay();
+    },
+    [autoPlay, doPlay],
+  );
+
+  const pick = useCallback((c: CategoryId) => run(() => store.pickCategory(c)), [run, store]);
+  const setMode = useCallback((m: Mode) => run(() => store.setMode(m)), [run, store]);
+  const gen = useCallback(() => run(() => store.generate()), [run, store]);
+  const mut = useCallback(() => run(() => store.mutate()), [run, store]);
+  const newSound = useCallback(() => run(() => store.newSound()), [run, store]);
+  const undo = useCallback(() => run(() => store.undo()), [run, store]);
+  const redo = useCallback(() => run(() => store.redo()), [run, store]);
+
+  const save = useCallback(() => {
+    downloadRecipe(store.getState().recipe);
+    say(`“${store.getState().recipe.name}.blip” was saved to your downloads.`);
+  }, [store, say]);
+
+  const open = useCallback(async () => {
+    try {
+      const rec = await pickRecipeFile();
+      if (rec) run(() => store.load(rec));
+    } catch (e) {
+      say(e instanceof Error ? e.message : String(e), 'Could not open the file');
+    }
+  }, [run, store, say]);
+
+  const rename = useCallback(() => {
+    setShowTasks(true);
+    setPanels((p) => ({ ...p, details: true }));
+    setTimeout(() => {
+      nameRef.current?.focus();
+      nameRef.current?.select();
+    }, 0);
+  }, []);
+
+  const desktopOnly = useCallback(() => say('The window buttons work in the Blipworks desktop app.'), [say]);
+
+  const sliders: SliderHandlers = useMemo(
+    () => ({
+      onChange: (def: ParamDef, v: number) => store.edit((d) => def.set(d, v), `param:${def.id}`),
+      onCommit: () => {
+        store.endGesture();
+        if (autoPlay) doPlay();
+      },
+      onHint: setHint,
+    }),
+    [store, autoPlay, doPlay],
+  );
+  const editNow = useCallback((fn: (d: Recipe) => void) => run(() => store.edit(fn)), [run, store]);
+
+  // Tastenkürzel
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (dialog) return;
+      const k = e.key;
+      const ctrl = e.ctrlKey || e.metaKey;
+      if (ctrl && !e.altKey) {
+        const lower = k.toLowerCase();
+        if (isTyping(e.target) && (lower === 'z' || lower === 'y')) return; // Text-Rückgängig im Feld
+        const map: Record<string, () => void> = {
+          z: e.shiftKey ? redo : undo,
+          y: redo,
+          n: newSound,
+          o: () => void open(),
+          s: save,
+        };
+        if (map[lower]) {
+          e.preventDefault();
+          map[lower]();
+        }
+        return;
+      }
+      if (e.altKey) return;
+      if (k === 'F1') {
+        e.preventDefault();
+        setDialog('keys');
+        return;
+      }
+      if (k === 'F2') {
+        e.preventDefault();
+        rename();
+        return;
+      }
+      if (k === 'Escape') {
+        doStop();
+        return;
+      }
+      if (k === ' ' && !usesSpace(e.target)) {
+        e.preventDefault();
+        doPlay();
+        return;
+      }
+      if (isTyping(e.target) || e.repeat) return;
+      const lower = k.toLowerCase();
+      if (lower === 'p') doPlay();
+      else if (lower === 'g') gen();
+      else if (lower === 'm') mut();
+      else if (/^[1-8]$/.test(k)) pick(CATEGORIES[Number(k) - 1].id);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dialog, undo, redo, newSound, open, save, rename, doStop, doPlay, gen, mut, pick]);
+
+  const menus: MenuDef[] = [
+    {
+      label: '&File',
+      items: [
+        { label: '&New sound', shortcut: 'Ctrl+N', hint: 'Start again from the preset of this category.', onSelect: newSound },
+        { label: '&Open recipe...', shortcut: 'Ctrl+O', hint: 'Open a saved .blip recipe.', onSelect: () => void open() },
+        { label: '&Save recipe...', shortcut: 'Ctrl+S', hint: 'Save this sound as a .blip recipe.', onSelect: save },
+        { separator: true },
+        { label: '&Export audio...', disabled: true, hint: 'WAV, OGG and MP3 export comes in a later version.', onSelect: () => {} },
+        { separator: true },
+        { label: 'E&xit', disabled: true, hint: 'Closes the desktop app.', onSelect: () => {} },
+      ],
+    },
+    {
+      label: '&Edit',
+      items: [
+        { label: '&Undo', shortcut: 'Ctrl+Z', disabled: !store.canUndo, hint: 'Take back the last change.', onSelect: undo },
+        { label: '&Redo', shortcut: 'Ctrl+Y', disabled: !store.canRedo, hint: 'Redo what was undone.', onSelect: redo },
+        { separator: true },
+        { label: 'Re&name...', shortcut: 'F2', hint: 'Give this sound a name.', onSelect: rename },
+        { label: 'Edit recipe as &text...', hint: 'View or change the raw recipe (JSON).', onSelect: () => setDialog('recipe') },
+      ],
+    },
+    {
+      label: '&View',
+      items: [
+        { label: '&Task pane', check: 'checkbox', checked: showTasks, hint: 'Show or hide the blue side bar.', onSelect: () => setShowTasks((v) => !v) },
+        { label: '&Status bar', check: 'checkbox', checked: showStatus, hint: 'Show or hide the status bar.', onSelect: () => setShowStatus((v) => !v) },
+        { separator: true },
+        ...TABS.map((t) => ({
+          label: `&${t.label}`,
+          check: 'radio' as const,
+          checked: state.tab === t.id,
+          hint: `Show the ${t.label} tab.`,
+          onSelect: () => store.setTab(t.id),
+        })),
+      ],
+    },
+    {
+      label: '&Sound',
+      items: [
+        { label: '&Play', shortcut: 'Space', hint: 'Listen to the sound.', onSelect: doPlay },
+        { label: 'S&top', shortcut: 'Esc', hint: 'Stop playback.', onSelect: doStop },
+        { separator: true },
+        { label: '&Generate', shortcut: 'G', hint: 'Roll a new random sound in this category.', onSelect: gen },
+        { label: '&Mutate', shortcut: 'M', hint: 'Change the current sound a little.', onSelect: mut },
+        { separator: true },
+        { label: '&Retro 8-bit', check: 'radio', checked: r.mode === 'retro', hint: MODE_NOTE.retro, onSelect: () => setMode('retro') },
+        { label: 'Rea&listic', check: 'radio', checked: r.mode === 'realistic', hint: MODE_NOTE.realistic, onSelect: () => setMode('realistic') },
+        { separator: true },
+        ...CATEGORIES.map((c, i) => ({
+          label: c.label,
+          shortcut: String(i + 1),
+          check: 'radio' as const,
+          checked: r.category === c.id,
+          hint: c.hint,
+          onSelect: () => pick(c.id),
+        })),
+      ],
+    },
+    {
+      label: '&Tools',
+      items: [
+        {
+          label: '&Auto-play changes',
+          check: 'checkbox',
+          checked: autoPlay,
+          hint: 'Play the sound automatically after every change.',
+          onSelect: () => setAutoPlay((v) => !v),
+        },
+      ],
+    },
+    {
+      label: '&Help',
+      items: [
+        { label: '&Keyboard shortcuts', shortcut: 'F1', hint: 'All keys at a glance.', onSelect: () => setDialog('keys') },
+        { separator: true },
+        { label: '&About Blipworks', hint: 'Version and info.', onSelect: () => setDialog('about') },
+      ],
+    },
+  ];
+
+  const onLibraryKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button'));
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (i < 0) return;
+    e.preventDefault();
+    items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+  };
+
+  const dur = result.duration;
+  const toolHint = (text: string) => ({ onPointerEnter: () => setHint(text), onPointerLeave: () => setHint(''), onFocus: () => setHint(text), onBlur: () => setHint('') });
+
+  return (
+    <div className={`xp-desktop${maximized ? ' is-max' : ''}`}>
+      <div className="xp-window" aria-label="Blipworks">
+        <TitleBar
+          title={`${r.name} - Blipworks`}
+          onMinimize={desktopOnly}
+          onMaximize={() => setMaximized((v) => !v)}
+          onClose={desktopOnly}
+          maximized={maximized}
+          inactive={dialog !== null}
+        />
+        <MenuBar menus={menus} onHint={setHint} />
+        <div className="xp-toolbar" role="toolbar" aria-label="Main toolbar">
+          <ToolButton icon={<PlayIcon />} label="Play" title="Play (Space)" onClick={doPlay} {...toolHint('Listen to the sound.')} />
+          <ToolButton icon={<StopIcon />} label="Stop" showLabel={false} title="Stop (Esc)" onClick={doStop} {...toolHint('Stop playback.')} />
+          <ToolSeparator />
+          <ToolButton icon={<DiceIcon />} label="Generate" title="Generate (G)" onClick={gen} {...toolHint('Roll a new random sound in this category.')} />
+          <ToolButton icon={<WandIcon />} label="Mutate" title="Mutate (M)" onClick={mut} {...toolHint('Change the current sound a little.')} />
+          <ToolSeparator />
+          <ToolButton icon={<UndoIcon />} label="Undo" showLabel={false} title="Undo (Ctrl+Z)" disabled={!store.canUndo} onClick={undo} {...toolHint('Take back the last change.')} />
+          <ToolButton icon={<UndoIcon redo />} label="Redo" showLabel={false} title="Redo (Ctrl+Y)" disabled={!store.canRedo} onClick={redo} {...toolHint('Redo what was undone.')} />
+          <ToolSeparator />
+          <ToolButton icon={<NewIcon />} label="New" showLabel={false} title="New sound (Ctrl+N)" onClick={newSound} {...toolHint('Start again from the preset of this category.')} />
+          <ToolButton icon={<OpenIcon />} label="Open recipe" showLabel={false} title="Open recipe (Ctrl+O)" onClick={() => void open()} {...toolHint('Open a saved .blip recipe.')} />
+          <ToolButton icon={<SaveIcon />} label="Save recipe" showLabel={false} title="Save recipe (Ctrl+S)" onClick={save} {...toolHint('Save this sound as a .blip recipe.')} />
+          <ToolSeparator />
+          <ToolButton icon={<ExportIcon />} label="Export..." disabled title="Export comes in a later version" {...toolHint('WAV, OGG and MP3 export comes in a later version.')} />
+        </div>
+
+        <div className="bw-body">
+          {showTasks && (
+            <aside className="xp-taskpane" aria-label="Task pane">
+              <TaskPanel title="Sound tasks" open={panels.tasks} onToggle={() => setPanels((p) => ({ ...p, tasks: !p.tasks }))}>
+                <button type="button" className="xp-tasklink" onClick={doPlay}>
+                  <PlayIcon size={16} /> Play this sound
+                </button>
+                <button type="button" className="xp-tasklink" onClick={gen}>
+                  <DiceIcon size={16} /> Generate a new sound
+                </button>
+                <button type="button" className="xp-tasklink" onClick={mut}>
+                  <WandIcon size={16} /> Mutate this sound
+                </button>
+                <button type="button" className="xp-tasklink" onClick={save}>
+                  <SaveIcon size={16} /> Save recipe
+                </button>
+              </TaskPanel>
+              <TaskPanel title="Sound library" open={panels.library} onToggle={() => setPanels((p) => ({ ...p, library: !p.library }))}>
+                <div className="bw-library" role="group" aria-label="Sound categories" onKeyDown={onLibraryKey}>
+                  {CATEGORIES.map((c, i) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className="xp-listitem"
+                      aria-pressed={r.category === c.id}
+                      aria-describedby={`cat-hint-${c.id}`}
+                      title={`${c.label} (${i + 1})`}
+                      onClick={() => pick(c.id)}
+                    >
+                      <span>{c.label}</span>
+                      <span className="sub" id={`cat-hint-${c.id}`}>
+                        {c.hint}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </TaskPanel>
+              <TaskPanel title="Details" open={panels.details} onToggle={() => setPanels((p) => ({ ...p, details: !p.details }))}>
+                <NameField key={r.name} inputRef={nameRef} name={r.name} onRename={(n) => store.rename(n)} />
+                <span>Category: {categoryLabel(r.category)}</span>
+                <span>Style: {MODE_NAME[r.mode]}</span>
+                <span>Length: {dur.toFixed(2)} s</span>
+                <span>
+                  Layers: {r.layers.length} · Seed: {r.seed}
+                </span>
+              </TaskPanel>
+            </aside>
+          )}
+
+          <main className="bw-main">
+            <Group label="Sound style" className="bw-style">
+              <div role="radiogroup" aria-label="Sound style" className="bw-row">
+                <Radio checked={r.mode === 'retro'} onSelect={() => setMode('retro')}>
+                  Retro 8-bit
+                </Radio>
+                <Radio checked={r.mode === 'realistic'} onSelect={() => setMode('realistic')}>
+                  Realistic
+                </Radio>
+                <span className="bw-note">{MODE_NOTE[r.mode]}</span>
+              </div>
+            </Group>
+
+            <Group label="Preview">
+              <WaveDisplay
+                path={path}
+                duration={dur}
+                playId={play.id}
+                playing={play.on}
+                onPlay={doPlay}
+                onPlayEnd={() => setPlay((p) => ({ ...p, on: false }))}
+              />
+              <div className="bw-row bw-preview-buttons">
+                <Button bold isDefault onClick={doPlay}>
+                  <PlayIcon size={14} /> Play
+                </Button>
+                <Button onClick={doStop}>
+                  <StopIcon size={14} /> Stop
+                </Button>
+                <Button onClick={gen}>
+                  <DiceIcon size={14} /> Generate
+                </Button>
+                <Button onClick={mut}>
+                  <WandIcon size={14} /> Mutate
+                </Button>
+              </div>
+            </Group>
+
+            <div className="bw-tabs">
+              <Tabs tabs={TABS} active={state.tab} onChange={(t) => store.setTab(t)} label="Sound settings" idBase="bw" />
+              <section className="xp-tabpanel" role="tabpanel" id="bw-panel" aria-labelledby={`bw-tab-${state.tab}`}>
+                {state.tab === 'basics' && <BasicsTab recipe={r} h={sliders} />}
+                {state.tab === 'layers' && <LayersTab recipe={r} h={sliders} edit={editNow} />}
+                {state.tab === 'effects' && <EffectsTab recipe={r} h={sliders} />}
+                {state.tab === 'export' && <ExportTab onSave={save} onOpen={() => void open()} />}
+              </section>
+            </div>
+          </main>
+        </div>
+
+        {showStatus && (
+          <footer className="xp-statusbar">
+            <span style={{ flex: 1 }} aria-live="polite">
+              {hint || 'Ready'}
+            </span>
+            <span style={{ width: 170 }}>
+              {categoryLabel(r.category)} · {dur.toFixed(2)} s
+            </span>
+            <span style={{ width: 110 }}>{MODE_NAME[r.mode]}</span>
+          </footer>
+        )}
+      </div>
+
+      {balloon && (
+        <Balloon
+          title={
+            <>
+              <AppIcon /> {balloon.title}
+            </>
+          }
+          onClose={() => setBalloon(null)}
+        >
+          {balloon.text}
+        </Balloon>
+      )}
+
+      {dialog === 'about' && <AboutDialog onClose={() => setDialog(null)} />}
+      {dialog === 'keys' && <KeysDialog onClose={() => setDialog(null)} />}
+      {dialog === 'recipe' && (
+        <RecipeDialog
+          recipe={r}
+          onClose={() => setDialog(null)}
+          onApply={(rec) => {
+            setDialog(null);
+            run(() => store.load(rec));
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Name des Sounds; übernommen wird beim Verlassen des Felds oder mit Enter. */
+function NameField({ name, onRename, inputRef }: { name: string; onRename: (n: string) => void; inputRef: RefObject<HTMLInputElement | null> }) {
+  const [value, setValue] = useState(name);
+  const commit = () => {
+    if (value.trim() && value.trim() !== name) onRename(value);
+    else setValue(name);
+  };
+  return (
+    <label className="bw-name">
+      <span>Name:</span>
+      <input
+        ref={inputRef}
+        className="xp-input"
+        value={value}
+        maxLength={80}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+          if (e.key === 'Escape') {
+            setValue(name);
+            e.stopPropagation();
+          }
+        }}
+      />
+    </label>
+  );
+}
+
+function AboutDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog
+      title="About Blipworks"
+      onClose={onClose}
+      buttons={
+        <Button isDefault onClick={onClose}>
+          OK
+        </Button>
+      }
+    >
+      <div className="bw-info">
+        <AppIcon size={32} />
+        <div>
+          <p>
+            <b>Blipworks</b> · version {__APP_VERSION__}
+          </p>
+          <p>Sound effects for games – from 8-bit blips to realistic blasts.</p>
+          <p>Everything is made on your computer. No internet, no accounts, no AI.</p>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+function KeysDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog
+      title="Keyboard shortcuts"
+      onClose={onClose}
+      buttons={
+        <Button isDefault onClick={onClose}>
+          OK
+        </Button>
+      }
+    >
+      <table className="bw-keys">
+        <tbody>
+          {SHORTCUTS.map(([k, v]) => (
+            <tr key={k}>
+              <th scope="row">{k}</th>
+              <td>{v}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Dialog>
+  );
+}
+
+function RecipeDialog({ recipe, onClose, onApply }: { recipe: Recipe; onClose: () => void; onApply: (r: Recipe) => void }) {
+  const [text, setText] = useState(() => serializeRecipe(recipe));
+  const [error, setError] = useState('');
+  const apply = () => {
+    try {
+      onApply(parseRecipe(text));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  return (
+    <Dialog
+      title="Edit recipe as text"
+      wide
+      onClose={onClose}
+      buttons={
+        <>
+          <Button isDefault onClick={apply}>
+            Apply
+          </Button>
+          <Button onClick={onClose}>Cancel</Button>
+        </>
+      }
+    >
+      <label className="bw-recipe">
+        Recipe (JSON):
+        <textarea className="xp-textarea" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} rows={18} />
+      </label>
+      {error && (
+        <div className="bw-info is-error" role="alert">
+          <InfoIcon size={20} />
+          <span>{error}</span>
+        </div>
+      )}
+    </Dialog>
+  );
+}

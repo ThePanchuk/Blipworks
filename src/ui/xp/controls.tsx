@@ -1,0 +1,206 @@
+/** XP-Bedienelemente als kleine React-Bausteine. Aussehen steckt komplett in xp.css. */
+import { useId, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { CheckMark, ChevronIcon, CloseX } from './icons';
+
+type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { bold?: boolean; isDefault?: boolean };
+
+/** Normaler XP-Druckknopf. */
+export function Button({ bold, isDefault, className = '', type = 'button', ...rest }: BtnProps) {
+  const cls = ['xp-btn', bold && 'is-bold', isDefault && 'is-default', className].filter(Boolean).join(' ');
+  return <button type={type} className={cls} {...rest} />;
+}
+
+/** Flacher Werkzeugleisten-Knopf mit Symbol. */
+export function ToolButton({
+  icon,
+  label,
+  showLabel = true,
+  className = '',
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { icon: ReactNode; label: string; showLabel?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={['xp-tool', !showLabel && 'icon-only', className].filter(Boolean).join(' ')}
+      aria-label={showLabel ? undefined : label}
+      {...rest}
+    >
+      {icon}
+      {showLabel && <span>{label}</span>}
+    </button>
+  );
+}
+
+export function ToolSeparator() {
+  return <span className="xp-tool-sep" aria-hidden="true" />;
+}
+
+/** Gruppenrahmen mit aufgesetztem Titel (statt fieldset – sieht überall gleich aus). */
+export function Group({ label, children, className = '', role }: { label: string; children: ReactNode; className?: string; role?: string }) {
+  const id = useId();
+  return (
+    <section className={`xp-group ${className}`} aria-labelledby={id} role={role}>
+      <span className="xp-group-label" id={id}>
+        {label}
+      </span>
+      {children}
+    </section>
+  );
+}
+
+/** Optionsfeld (Radio). Pfeiltasten wechseln innerhalb der umgebenden radiogroup. */
+export function Radio({ checked, onSelect, children, disabled }: { checked: boolean; onSelect: () => void; children: ReactNode; disabled?: boolean }) {
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    const group = e.currentTarget.closest('[role="radiogroup"]');
+    if (!group) return;
+    const radios = Array.from(group.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)'));
+    const i = radios.indexOf(e.currentTarget);
+    const next = radios[(i + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1) + radios.length) % radios.length];
+    e.preventDefault();
+    next.focus();
+    next.click();
+  };
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={checked}
+      tabIndex={checked ? 0 : -1}
+      className="xp-radio"
+      onClick={onSelect}
+      onKeyDown={onKeyDown}
+      disabled={disabled}
+    >
+      <span className="xp-radio-dot" aria-hidden="true" />
+      <span className="xp-radio-label">{children}</span>
+    </button>
+  );
+}
+
+export function Checkbox({ checked, onChange, children, disabled }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode; disabled?: boolean }) {
+  return (
+    <button type="button" role="checkbox" aria-checked={checked} className="xp-check" onClick={() => onChange(!checked)} disabled={disabled}>
+      <span className="xp-check-box" aria-hidden="true" style={{ color: '#21A121' }}>
+        {checked && <CheckMark />}
+      </span>
+      <span className="xp-check-label">{children}</span>
+    </button>
+  );
+}
+
+export function Select<T extends string | number>({
+  value,
+  options,
+  onChange,
+  label,
+  disabled,
+}: {
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (v: T) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <select
+      className="xp-select"
+      aria-label={label}
+      value={String(value)}
+      disabled={disabled}
+      onChange={(e) => {
+        const o = options.find((x) => String(x.value) === e.target.value);
+        if (o) onChange(o.value);
+      }}
+    >
+      {options.map((o) => (
+        <option key={String(o.value)} value={String(o.value)}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** Reiterleiste; Pfeiltasten wechseln den Reiter (wie unter Windows). */
+export function Tabs<T extends string>({
+  tabs,
+  active,
+  onChange,
+  label,
+  idBase,
+}: {
+  tabs: readonly { id: T; label: string }[];
+  active: T;
+  onChange: (id: T) => void;
+  label: string;
+  idBase: string;
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKeyDown = (e: KeyboardEvent, i: number) => {
+    let j = -1;
+    if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+    if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+    if (e.key === 'Home') j = 0;
+    if (e.key === 'End') j = tabs.length - 1;
+    if (j < 0) return;
+    e.preventDefault();
+    onChange(tabs[j].id);
+    refs.current[j]?.focus();
+  };
+  return (
+    <div role="tablist" aria-label={label} className="xp-tablist">
+      {tabs.map((t, i) => (
+        <button
+          key={t.id}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          type="button"
+          role="tab"
+          id={`${idBase}-tab-${t.id}`}
+          aria-controls={`${idBase}-panel`}
+          aria-selected={t.id === active}
+          tabIndex={t.id === active ? 0 : -1}
+          className="xp-tab"
+          onClick={() => onChange(t.id)}
+          onKeyDown={(e) => onKeyDown(e, i)}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Kasten der blauen Aufgabenleiste, über den Kopf auf- und zuklappbar. */
+export function TaskPanel({ title, open, onToggle, children }: { title: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="xp-panel">
+      <button type="button" className="xp-panel-head" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+        <span>{title}</span>
+        <span className="xp-chevron">
+          <ChevronIcon up={open} />
+        </span>
+      </button>
+      {open && (
+        <div className="xp-panel-body" id={id}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Balloon({ title, children, onClose }: { title: ReactNode; children: ReactNode; onClose: () => void }) {
+  return (
+    <div className="xp-balloon" role="status">
+      <b>{title}</b>
+      {children}
+      <button type="button" className="xp-balloon-close" aria-label="Close message" onClick={onClose}>
+        <CloseX size={8} color="#000000" />
+      </button>
+    </div>
+  );
+}

@@ -1,0 +1,222 @@
+/* Anordnung des Hauptfensters (die XP-Bausteine selbst stehen in xp/xp.css). */
+.bw-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+.bw-main {
+  flex: 999 1 520px;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  padding: 10px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.xp-taskpane {
+  max-height: 100%;
+}
+.bw-row {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+}
+.bw-note {
+  color: #4d4d4d;
+}
+.bw-style .bw-row {
+  gap: 8px 22px;
+}
+
+/* Kategorienliste */
+.bw-library {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: -2px -4px;
+}
+
+/* Details */
+.bw-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.bw-name .xp-input {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+
+/* Vorschau-Display */
+.bw-display {
+  position: relative;
+  border: 2px solid;
+  border-color: #7f9db9 #fff #fff #7f9db9;
+  background: #000;
+  padding: 8px 8px 20px;
+}
+.bw-display-hit {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.bw-display-hit:focus-visible {
+  outline: 1px dotted #3cff3c;
+  outline-offset: 3px;
+}
+.bw-display svg {
+  display: block;
+  width: 100%;
+  height: clamp(110px, 24vh, 200px);
+}
+.bw-display-time {
+  position: absolute;
+  bottom: 3px;
+  font-family: 'Lucida Console', Consolas, monospace;
+  font-size: 11px;
+  color: #3cff3c;
+  opacity: 0.8;
+}
+.bw-display-time.is-left {
+  left: 8px;
+}
+.bw-display-time.is-right {
+  right: 8px;
+}
+.bw-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 6px #b9ffb9;
+  animation-name: bw-playhead;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  pointer-events: none;
+}
+@keyframes bw-playhead {
+  from {
+    left: 0;
+  }
+  to {
+    left: calc(100% - 2px);
+  }
+}
+.bw-preview-buttons {
+  margin-top: 10px;
+  gap: 8px;
+}
+
+/* Reiter und Regler */
+.bw-param-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 28px;
+}
+.bw-param {
+  display: grid;
+  grid-template-columns: 92px minmax(80px, 1fr) 66px;
+  align-items: center;
+  gap: 8px;
+}
+.bw-param output {
+  text-align: right;
+  color: #4d4d4d;
+  white-space: nowrap;
+}
+.bw-param .is-disabled {
+  color: var(--xp-disabled);
+}
+.bw-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bw-layer-opts {
+  display: flex;
+  align-items: center;
+  gap: 8px 22px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.bw-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Hinweiskästen und Dialoge */
+.bw-info {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.bw-info p {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+.bw-info.is-error {
+  align-items: center;
+  color: #8a1300;
+}
+.bw-keys {
+  border-collapse: collapse;
+  width: 100%;
+}
+.bw-keys th,
+.bw-keys td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid #d0d0bf;
+}
+.bw-keys th {
+  white-space: nowrap;
+  font-weight: 700;
+}
+.bw-recipe {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bw-recipe textarea {
+  font-family: 'Lucida Console', Consolas, monospace;
+  font-size: 12px;
+  width: 100%;
+  resize: vertical;
+}
+
+/* Schmale Fenster (Handy-Test) */
+@media (max-width: 760px) {
+  .xp-desktop {
+    padding: 6px;
+  }
+  /* auf dem Handy zuerst die Klangbearbeitung, die Aufgabenleiste darunter */
+  .xp-taskpane {
+    order: 2;
+    max-width: none;
+    flex-basis: 100%;
+    max-height: none;
+  }
+  .bw-param-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bw-main {
+    max-height: none;
+    overflow: visible;
+  }
+  .xp-tool span {
+    display: none;
+  }
+}
