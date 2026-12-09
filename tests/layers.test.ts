@@ -9,6 +9,7 @@ import {
   normalizeRecipe,
   parseRecipe,
   presetRecipe,
+  RECIPE_VERSION,
   render,
   rms,
   soundLength,
@@ -51,7 +52,8 @@ describe('Rezept Version 2', () => {
       space: 0,
     };
     const r = parseRecipe(JSON.stringify(v1));
-    expect(r.v).toBe(2);
+    expect(r.v).toBe(RECIPE_VERSION);
+    expect(r.limits).toBe(false);
     expect(r.layers.map((l) => l.id)).toEqual(['l1', 'l2']);
     expect(r.layers[0]).toMatchObject({ kind: 'tone', duty: 0.125, mute: false, solo: false, env: null, pitch: null });
     expect(r.layers[1]).toMatchObject({ kind: 'noise', color: 'lfsr', trackPitch: true });

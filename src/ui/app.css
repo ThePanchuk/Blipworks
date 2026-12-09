@@ -325,3 +325,45 @@
     display: none;
   }
 }
+
+/* ---------- Etappe 4: Effekte und Konsolen-Grenzen ---------- */
+.bw-effects {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bw-effects > .xp-group {
+  margin-top: 4px;
+}
+.bw-filter-type {
+  margin-bottom: 8px;
+}
+/* gelbe Informationsleiste wie in XP-Programmen */
+.bw-infobar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  margin: 0 0 8px;
+  background: #ffffe1;
+  border: 1px solid #aca899;
+  color: #000000;
+  line-height: 1.35;
+}
+.bw-infobar > span {
+  flex: 1;
+}
+.bw-infobar .xp-btn {
+  flex: none;
+}
+.bw-layer-flag {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-left: 4px;
+}
+.bw-style-sep {
+  width: 1px;
+  align-self: stretch;
+  background: #d0d0bf;
+  margin: 0 4px;
+}

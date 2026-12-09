@@ -113,5 +113,34 @@ Nutzerwunsch: **auch die Symbole im XP-Stil, allgemein alles an Windows XP orien
   Build sauber. Im Browser geprüft: Aufklappmenü mit Tastatur, Solo-Darstellung, eigene Hüllkurve,
   Rückgängig, schmale und breite Ansicht, Symbol-Prüfseite.
 
-Nächster Schritt: Feedback des Nutzers (bitte vor allem FM- und Modal-Ebenen anhören), dann
-Etappe 4.
+## Etappe 4 – Effekte und Konsolen-Grenzen (2026-12-09) ✔
+
+- **Rezept Version 3:** Filtertyp, Filter-Hüllkurve, Abtastraten-Reduktion, Echo und
+  `limits` (Konsolen-Grenzen). Ältere Rezepte und Sitzungen werden umgewandelt und klingen wie
+  vorher (Grenzen aus).
+- **Effects-Reiter in drei XP-Gruppen:**
+  - *Filter:* Typ Low-pass/High-pass/Band-pass, Cutoff, Resonance, Sweep (langsam über den ganzen
+    Klang) und neu eine eigene Filter-Hüllkurve (Envelope ± Halbtöne, Env attack, Env decay) für
+    „Wow“, Zupfen oder dumpfe Schläge. Wechsel von offenem Tiefpass auf Hochpass setzt eine
+    hörbare Startfrequenz.
+  - *Lo-fi:* Drive, Bitcrush, Sample rate (Abtastraten-Reduktion 500 Hz … aus).
+  - *Echo and room:* Echo (Lautstärke), Echo delay, Repeats, Room. Echo verlängert den Sound um
+    seine Ausklingzeit.
+- **Konsolen-Grenzen** (`src/engine/limits.ts`), Häkchen „Console limits“ unter *Sound style* und
+  im *Sound*-Menü, nur im Retro-Modus; **neue Retro-Sounds haben sie standardmäßig an**:
+  - höchstens 4 Kanäle; Rechteck (12,5/25/50 %), Dreieck, 8-Bit-Rauschen; Sinus klingt als
+    Dreieck, Sägezahn als Rechteck, FM und Modal schweigen,
+  - Lautstärke in 16 Stufen, Tonhöhe und Lautstärke ändern sich nur 60-mal pro Sekunde
+    (stufige Sweeps wie bei echten Konsolen),
+  - kein Filter, keine Sättigung, kein Hall; Bitcrush, Abtastrate und Echo bleiben.
+  - Angezeigt wird das: Hinweis unter *Sound style*, gelbe Informationsleiste im Effects-Reiter
+    mit Knopf „Turn limits off“, gesperrte Regler grau, im Layers-Reiter Warn-/Info-Symbol an
+    betroffenen Ebenen mit Erklärung, „1 of 4 chip channels“ in Layers und Details.
+- Retro-Generate würfelt keinen Sägezahn mehr (passt nicht zu den Grenzen).
+- **89 Tests** grün (neu: Hoch-/Tief-/Bandpass, Filter-Hüllkurve, Abtastrate, Echo-Lage und
+  -Länge, Regler, Filtertyp-Wechsel, 4 Kanäle, FM/Filter wirkungslos unter Grenzen,
+  60-Hz-/16-Stufen-Lautstärke, Sinus = Dreieck), Typprüfung und Build sauber. Im Browser geprüft:
+  Grenzen-Leiste und Knopf, Filtertyp-Auswahl mit Rückgängig, Ebenen-Hinweise, Sound-Menü.
+
+Nächster Schritt: Feedback des Nutzers (bitte Retro-Sounds mit und ohne „Console limits“
+vergleichen, Filter-Hüllkurve und Echo anhören), dann Etappe 5.

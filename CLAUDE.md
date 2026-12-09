@@ -26,7 +26,8 @@ Mit `?test` hängt die Seite `window.__bw = { store, renderCached }` an.
 
 ## Aufbau
 
-- `src/engine/` – reines TypeScript, ohne DOM: `recipe.ts` (Rezept v2 mit Ebenen, `normalizeRecipe` wandelt v1 um),
+- `src/engine/` – reines TypeScript, ohne DOM: `recipe.ts` (Rezept v3, `normalizeRecipe` wandelt ältere um), `limits.ts` (Konsolen-Grenzen,
+  welche Ebenen klingen, `soundLength`),
   `rng.ts` (Seed-Zufall), `presets.ts` (Kategorien, `generate`, `mutate`), `dsp.ts` (Oszillatoren,
   Filter, Rauschen, Hall), `render.ts` (Rezept → Samples), `analysis.ts` (Pegel, Wellenform).
 - `src/app/` – `store.ts` (Zustand, Rückgängig), `params.ts` (Regler ↔ Rezept), `session.ts`

@@ -4,7 +4,7 @@
  * Alles in reinem TypeScript – läuft identisch im Browser, in Node (Tests) und später im Spiel.
  */
 import type { Rng } from './rng';
-import type { Material, NoiseColor, Wave } from './recipe';
+import type { FilterType, Material, NoiseColor, Wave } from './recipe';
 
 /** PolyBLEP-Korrektur gegen Aliasing an Sprungstellen (t = Phase 0…1, dt = Phasenschritt). */
 function blep(t: number, dt: number): number {
@@ -47,8 +47,12 @@ export function oscSample(wave: Wave, phase: number, dt: number, duty: number, r
   }
 }
 
-/** Tiefpass als Zustandsvariablen-Filter (stabil auch bei schnell wanderner Grenzfrequenz). */
-export class LowpassSVF {
+/**
+ * Zustandsvariablen-Filter (stabil auch bei schnell wandernder Grenzfrequenz).
+ * Liefert je nach Typ Tiefpass, Hochpass oder Bandpass aus derselben Rechnung.
+ */
+export class SVF {
+  type: FilterType = 'lowpass';
   private ic1 = 0;
   private ic2 = 0;
   private a1 = 1;
@@ -74,7 +78,9 @@ export class LowpassSVF {
     const v2 = this.ic2 + this.a2 * this.ic1 + this.a3 * v3;
     this.ic1 = 2 * v1 - this.ic1;
     this.ic2 = 2 * v2 - this.ic2;
-    return v2;
+    if (this.type === 'lowpass') return v2;
+    if (this.type === 'bandpass') return v1;
+    return x - this.k * v1 - v2;
   }
 }
 
@@ -184,3 +190,17 @@ export const MODAL_TABLES: Record<Material, { ratios: readonly number[]; decays:
   glass: { ratios: [1, 2.32, 4.25, 6.63, 9.38], decays: [1, 0.85, 0.7, 0.55, 0.45] },
   membrane: { ratios: [1, 1.594, 2.136, 2.296, 2.653, 2.918], decays: [1, 0.7, 0.55, 0.5, 0.45, 0.4] },
 };
+
+/**
+ * Echo mit Rückkopplung, auf den Puffer angewendet: jede Wiederholung kommt `time` Sekunden
+ * später und um `feedback` leiser. Der Puffer muss Platz für die Wiederholungen haben.
+ */
+export function applyEcho(buf: Float32Array, sampleRate: number, time: number, feedback: number, mix: number): void {
+  const d = Math.max(1, Math.round(time * sampleRate));
+  const dry = buf.slice();
+  const line = new Float32Array(buf.length);
+  for (let i = d; i < buf.length; i++) {
+    line[i] = dry[i - d] + feedback * line[i - d];
+    buf[i] += mix * line[i];
+  }
+}

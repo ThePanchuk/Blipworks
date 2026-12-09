@@ -2,7 +2,7 @@
  * Regler-Definitionen: wie ein Schieberegler einen Wert im Rezept liest, schreibt und anzeigt.
  * Reines TypeScript, damit die Umrechnungen getestet werden können.
  */
-import type { Layer, LayerKind, Material, NoiseColor, PitchCurve, Recipe, Wave } from '../engine';
+import { consoleLimits, type FilterType, type Layer, type LayerKind, type Material, type NoiseColor, type PitchCurve, type Recipe, type Wave } from '../engine';
 
 export interface ParamDef {
   id: string;
@@ -184,24 +184,24 @@ export const BASIC_PARAMS: readonly ParamDef[] = (() => {
   return [pitch, sweep, jump, length, attack, hold, vibrato, vibratoRate];
 })();
 
-export const EFFECT_PARAMS: readonly ParamDef[] = [
+/** Regler, die mit Konsolen-Grenzen keine Wirkung haben, werden ausgegraut. */
+const noConsole = (r: Recipe) => consoleLimits(r);
+
+export const FILTER_PARAMS: readonly ParamDef[] = [
   {
-    id: 'cutoff', label: 'Brightness', hint: 'Low-pass filter: lower values make the sound darker and duller.', min: 100, max: 20000, log: true,
+    id: 'cutoff', label: 'Cutoff', hint: 'Filter frequency. Low-pass: lower is darker. High-pass: higher is thinner.', min: 20, max: 20000, log: true,
     get: (r) => r.filter.cutoff,
     set: (r, v) => {
       const k = v / r.filter.cutoff;
       r.filter.cutoff = v;
       if (r.filter.cutoffEnd > 0) r.filter.cutoffEnd = clamp(r.filter.cutoffEnd * k, 40, 20000);
     },
-    format: (v) => (v >= 19000 ? 'open' : fmtHz(v)),
-  },
-  {
-    id: 'filterSweep', label: 'Filter sweep', hint: 'Opens or closes the filter over the sound.', min: -60, max: 60, step: 1,
-    get: (r) => (r.filter.cutoffEnd > 0 ? Math.round(st12(r.filter.cutoffEnd / r.filter.cutoff)) : 0),
-    set: (r, v) => {
-      r.filter.cutoffEnd = Math.round(v) === 0 ? 0 : clamp(r.filter.cutoff * Math.pow(2, v / 12), 40, 20000);
+    format: (v, r) => {
+      if (r.filter.type === 'lowpass' && v >= 19000) return 'open';
+      if (r.filter.type === 'highpass' && v <= 22) return 'open';
+      return fmtHz(v);
     },
-    format: (v, r) => (Math.round(v) === 0 ? 'off' : `to ${fmtHz(clamp(r.filter.cutoff * Math.pow(2, v / 12), 40, 20000))}`),
+    disabled: noConsole,
   },
   {
     id: 'resonance', label: 'Resonance', hint: 'Adds a whistling peak at the filter frequency.', min: 0, max: 1, step: 0.01,
@@ -210,7 +210,47 @@ export const EFFECT_PARAMS: readonly ParamDef[] = [
       r.filter.resonance = v;
     },
     format: fmtPct,
+    disabled: noConsole,
   },
+  {
+    id: 'filterSweep', label: 'Sweep', hint: 'Opens or closes the filter slowly over the whole sound.', min: -60, max: 60, step: 1,
+    get: (r) => (r.filter.cutoffEnd > 0 ? Math.round(st12(r.filter.cutoffEnd / r.filter.cutoff)) : 0),
+    set: (r, v) => {
+      r.filter.cutoffEnd = Math.round(v) === 0 ? 0 : clamp(r.filter.cutoff * Math.pow(2, v / 12), 40, 20000);
+    },
+    format: (v, r) => (Math.round(v) === 0 ? 'off' : `to ${fmtHz(clamp(r.filter.cutoff * Math.pow(2, v / 12), 40, 20000))}`),
+    disabled: noConsole,
+  },
+  {
+    id: 'filterEnv', label: 'Envelope', hint: 'A quick filter movement at the start: up gives a "wow" or pluck, down a "thud".', min: -48, max: 48, step: 1,
+    get: (r) => r.filter.envAmount,
+    set: (r, v) => {
+      r.filter.envAmount = Math.round(v);
+    },
+    format: (v) => (Math.round(v) === 0 ? 'off' : fmtSt(v)),
+    disabled: noConsole,
+  },
+  {
+    id: 'filterAttack', label: 'Env attack', hint: 'How fast the filter envelope reaches its peak.', min: 0.0005, max: 1, log: true,
+    get: (r) => r.filter.envAttack,
+    set: (r, v) => {
+      r.filter.envAttack = v;
+    },
+    format: fmtTime,
+    disabled: (r) => noConsole(r) || r.filter.envAmount === 0,
+  },
+  {
+    id: 'filterDecay', label: 'Env decay', hint: 'How long the filter envelope takes to settle back.', min: 0.01, max: 4, log: true,
+    get: (r) => r.filter.envDecay,
+    set: (r, v) => {
+      r.filter.envDecay = v;
+    },
+    format: fmtTime,
+    disabled: (r) => noConsole(r) || r.filter.envAmount === 0,
+  },
+];
+
+export const GRIT_PARAMS: readonly ParamDef[] = [
   {
     id: 'drive', label: 'Drive', hint: 'Saturation: makes the sound louder, rougher and dirtier.', min: 0, max: 1, step: 0.01,
     get: (r) => r.drive,
@@ -218,6 +258,7 @@ export const EFFECT_PARAMS: readonly ParamDef[] = [
       r.drive = v;
     },
     format: fmtPct,
+    disabled: noConsole,
   },
   {
     id: 'crush', label: 'Bitcrush', hint: 'Fewer bits = the crunchy sound of old game consoles.', min: 0, max: 14, step: 1,
@@ -228,13 +269,73 @@ export const EFFECT_PARAMS: readonly ParamDef[] = [
     format: (v) => (Math.round(v) <= 0 ? 'off' : `${16 - Math.round(v)} bit`),
   },
   {
+    id: 'downsample', label: 'Sample rate', hint: 'Lower sample rates sound grainy and metallic, like old hardware.', min: 500, max: 44100, log: true,
+    get: (r) => (r.downsample > 0 ? r.downsample : 44100),
+    set: (r, v) => {
+      r.downsample = v >= 43000 ? 0 : v;
+    },
+    format: (v) => (v >= 43000 ? 'off' : fmtHz(v)),
+  },
+];
+
+export const SPACE_PARAMS: readonly ParamDef[] = [
+  {
+    id: 'echoMix', label: 'Echo', hint: 'Volume of the echo repeats.', min: 0, max: 1, step: 0.01,
+    get: (r) => r.echo.mix,
+    set: (r, v) => {
+      r.echo.mix = v;
+    },
+    format: (v) => (v <= 0 ? 'off' : fmtPct(v)),
+  },
+  {
+    id: 'echoTime', label: 'Echo delay', hint: 'Time between the repeats.', min: 0.02, max: 1, log: true,
+    get: (r) => r.echo.time,
+    set: (r, v) => {
+      r.echo.time = v;
+    },
+    format: fmtTime,
+    disabled: (r) => r.echo.mix <= 0,
+  },
+  {
+    id: 'echoFeedback', label: 'Repeats', hint: 'How many repeats you hear before the echo fades.', min: 0, max: 0.9, step: 0.01,
+    get: (r) => r.echo.feedback,
+    set: (r, v) => {
+      r.echo.feedback = v;
+    },
+    format: (v) => (v < 0.01 ? 'one' : fmtPct(v)),
+    disabled: (r) => r.echo.mix <= 0,
+  },
+  {
     id: 'space', label: 'Room', hint: 'Reverb: puts the sound into a room or hall.', min: 0, max: 1, step: 0.01,
     get: (r) => r.space,
     set: (r, v) => {
       r.space = v;
     },
     format: (v) => (v <= 0 ? 'dry' : fmtPct(v)),
+    disabled: noConsole,
   },
+];
+
+export const EFFECT_PARAMS: readonly ParamDef[] = [...FILTER_PARAMS, ...GRIT_PARAMS, ...SPACE_PARAMS];
+
+/**
+ * Filtertyp wechseln. Steht die Grenzfrequenz am „offenen“ Ende des alten Typs, wäre der neue
+ * Typ sofort fast stumm (Hochpass bei 20 kHz) – dann gibt es eine hörbare Startfrequenz.
+ */
+export function setFilterType(r: Recipe, type: FilterType): void {
+  const f = r.filter;
+  if (type === f.type) return;
+  const open = (f.type === 'lowpass' && f.cutoff >= 19000) || (f.type === 'highpass' && f.cutoff <= 22);
+  f.type = type;
+  if (!open) return;
+  f.cutoff = type === 'lowpass' ? 20000 : type === 'highpass' ? 400 : 1200;
+  f.cutoffEnd = 0;
+}
+
+export const FILTER_OPTIONS: readonly { value: FilterType; label: string }[] = [
+  { value: 'lowpass', label: 'Low-pass (darker)' },
+  { value: 'highpass', label: 'High-pass (thinner)' },
+  { value: 'bandpass', label: 'Band-pass (narrow)' },
 ];
 
 /** Regler einer einzelnen Ebene (Index i): Lautstärke und die Klangquelle. */

@@ -3,7 +3,11 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import {
   BASIC_PARAMS,
   DUTY_OPTIONS,
-  EFFECT_PARAMS,
+  FILTER_OPTIONS,
+  FILTER_PARAMS,
+  GRIT_PARAMS,
+  setFilterType,
+  SPACE_PARAMS,
   LAYER_KIND_HINT,
   LAYER_KIND_LABEL,
   layerEnvParams,
@@ -16,7 +20,10 @@ import {
   type ParamDef,
 } from '../app/params';
 import {
-  audibleLayers,
+  channelsUsed,
+  CONSOLE,
+  consoleLimits,
+  layerStatus,
   LAYER_KINDS,
   MAX_LAYERS,
   type FmLayer,
@@ -29,7 +36,7 @@ import {
 } from '../engine';
 import { ParamSlider, type SliderHandlers } from './ParamSlider';
 import { Button, Checkbox, DropdownButton, Group, Select } from './xp/controls';
-import { AddIcon, CopyIcon, DeleteIcon, InfoIcon, LayerIcon, MoveIcon, OpenIcon, SaveIcon } from './xp/icons';
+import { AddIcon, CopyIcon, DeleteIcon, InfoIcon, LayerIcon, MoveIcon, OpenIcon, SaveIcon, WarningIcon } from './xp/icons';
 
 type Edit = (fn: (d: Recipe) => void) => void;
 
@@ -47,8 +54,57 @@ export function BasicsTab({ recipe, h }: { recipe: Recipe; h: SliderHandlers }) 
   return <ParamGrid defs={BASIC_PARAMS} recipe={recipe} h={h} />;
 }
 
-export function EffectsTab({ recipe, h }: { recipe: Recipe; h: SliderHandlers }) {
-  return <ParamGrid defs={EFFECT_PARAMS} recipe={recipe} h={h} />;
+/** Gelbe Hinweisleiste wie die Informationsleiste in XP-Programmen. */
+export function InfoBar({ children, action, warn }: { children: ReactNode; action?: ReactNode; warn?: boolean }) {
+  return (
+    <div className="bw-infobar" role="note">
+      {warn ? <WarningIcon size={16} /> : <InfoIcon size={16} />}
+      <span>{children}</span>
+      {action}
+    </div>
+  );
+}
+
+export function EffectsTab({
+  recipe,
+  h,
+  edit,
+  onLimits,
+}: {
+  recipe: Recipe;
+  h: SliderHandlers;
+  edit: Edit;
+  onLimits: (on: boolean) => void;
+}) {
+  const limits = consoleLimits(recipe);
+  return (
+    <div className="bw-effects">
+      {limits && (
+        <InfoBar action={<Button onClick={() => onLimits(false)}>Turn limits off</Button>}>
+          Console limits are on: an 8-bit sound chip has no filter, drive or room. Bitcrush, sample rate and echo still work.
+        </InfoBar>
+      )}
+      <Group label="Filter">
+        <label className="bw-inline bw-filter-type">
+          Type:
+          <Select
+            label="Filter type"
+            value={recipe.filter.type}
+            options={FILTER_OPTIONS}
+            disabled={limits}
+            onChange={(v) => edit((d) => setFilterType(d, v))}
+          />
+        </label>
+        <ParamGrid defs={FILTER_PARAMS} recipe={recipe} h={h} />
+      </Group>
+      <Group label="Lo-fi">
+        <ParamGrid defs={GRIT_PARAMS} recipe={recipe} h={h} />
+      </Group>
+      <Group label="Echo and room">
+        <ParamGrid defs={SPACE_PARAMS} recipe={recipe} h={h} />
+      </Group>
+    </div>
+  );
 }
 
 export interface LayerActions {
@@ -94,7 +150,9 @@ export function LayersTab({
 }) {
   const i = Math.max(0, recipe.layers.findIndex((l) => l.id === selected));
   const l = recipe.layers[i];
-  const audible = new Set(audibleLayers(recipe).map((x) => x.id));
+  const status = layerStatus(recipe);
+  const limits = consoleLimits(recipe);
+  const lStatus = status.get(l.id);
   const full = recipe.layers.length >= MAX_LAYERS;
   const name = layerName(recipe, i);
   const setOn = (fn: (d: Layer) => void) =>
@@ -148,13 +206,14 @@ export function LayersTab({
         </Button>
         <span className="bw-note">
           {recipe.layers.length} of {MAX_LAYERS} layers
+          {limits && ` · ${channelsUsed(recipe)} of ${CONSOLE.channels} chip channels`}
         </span>
       </div>
 
       <div className="bw-layer-split">
         <div className="bw-layerlist" role="group" aria-label="Layers" onKeyDown={onListKey}>
           {recipe.layers.map((x, k) => (
-            <div key={x.id} className={`bw-layerrow${x.id === l.id ? ' is-selected' : ''}${audible.has(x.id) ? '' : ' is-silent'}`}>
+            <div key={x.id} className={`bw-layerrow${x.id === l.id ? ' is-selected' : ''}${status.get(x.id)?.plays ? '' : ' is-silent'}`}>
               <button
                 type="button"
                 className="bw-layer-pick"
@@ -163,7 +222,14 @@ export function LayersTab({
                 onClick={() => actions.select(x.id)}
               >
                 <LayerIcon kind={x.kind} />
-                <span className="bw-layer-name">{layerName(recipe, k)}</span>
+                <span className="bw-layer-name">
+                  {layerName(recipe, k)}
+                  {status.get(x.id)?.note && (
+                    <span className="bw-layer-flag" data-tip={status.get(x.id)?.note ?? undefined}>
+                      {status.get(x.id)?.plays ? <InfoIcon size={12} /> : <WarningIcon size={12} />}
+                    </span>
+                  )}
+                </span>
                 <span className="bw-layer-sum">
                   {layerSummary(x)} · {Math.round(x.level * 100)}%
                 </span>
@@ -195,6 +261,7 @@ export function LayersTab({
         <div className="bw-layer-props">
           <Group label={`${name} – ${LAYER_KIND_LABEL[l.kind]}`}>
             <p className="bw-note bw-kind-hint">{LAYER_KIND_HINT[l.kind]}</p>
+            {lStatus?.note && <InfoBar warn={!lStatus.plays}>{lStatus.note}</InfoBar>}
             <div className="bw-layer-opts">
               {l.kind === 'tone' && (
                 <>

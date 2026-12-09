@@ -5,9 +5,11 @@
  * Version 2 (Etappe 3): beliebig viele Ebenen (Ton, Rauschen, FM, Modal), jede mit Lautstärke,
  * Stumm/Solo und optional eigener Hüllkurve und eigenem Tonhöhenverlauf. Ohne eigene Werte
  * folgt eine Ebene der Haupt-Hüllkurve (`length`, `attack`, `sustain`) und dem Haupt-`pitch`.
- * Version-1-Rezepte werden beim Einlesen automatisch umgewandelt.
+ * Version 3 (Etappe 4): Filtertyp und Filter-Hüllkurve, Abtastraten-Reduktion, Echo und
+ * Konsolen-Grenzen (`limits`, nur im Retro-Modus wirksam).
+ * Ältere Rezepte werden beim Einlesen automatisch umgewandelt – sie klingen danach wie vorher.
  */
-export const RECIPE_VERSION = 2 as const;
+export const RECIPE_VERSION = 3 as const;
 
 export type Mode = 'retro' | 'realistic';
 export type CategoryId = 'coin' | 'jump' | 'laser' | 'explosion' | 'hit' | 'powerup' | 'ui' | 'magic';
@@ -17,6 +19,7 @@ export type NoiseColor = 'white' | 'pink' | 'lfsr';
 /** Material eines angeschlagenen Körpers (Modal-Ebene). */
 export type Material = 'metal' | 'wood' | 'glass' | 'membrane';
 export type LayerKind = 'tone' | 'noise' | 'fm' | 'modal';
+export type FilterType = 'lowpass' | 'highpass' | 'bandpass';
 
 export interface PitchCurve {
   /** Starttonhöhe in Hz. */
@@ -118,19 +121,39 @@ export interface Recipe {
   pitch: PitchCurve;
   layers: Layer[];
   filter: {
-    /** Tiefpass-Grenzfrequenz zu Beginn in Hz. */
+    /** Tiefpass (dunkler), Hochpass (dünner) oder Bandpass (nur ein Frequenzband). */
+    type: FilterType;
+    /** Grenzfrequenz zu Beginn in Hz. */
     cutoff: number;
     /** Grenzfrequenz am Ende in Hz – 0 = bleibt konstant. */
     cutoffEnd: number;
     /** Resonanz 0 … 1. */
     resonance: number;
+    /** Filter-Hüllkurve: Auslenkung in Halbtönen (± = öffnet/schließt kurz); 0 = aus. */
+    envAmount: number;
+    /** Filter-Hüllkurve: Anstieg in Sekunden. */
+    envAttack: number;
+    /** Filter-Hüllkurve: Abklingen auf −60 dB in Sekunden. */
+    envDecay: number;
   };
   /** Sättigung 0 … 1. */
   drive: number;
   /** Bittiefe 2 … 16; 0 = aus. */
   bitDepth: number;
+  /** Abtastraten-Reduktion in Hz (Sample & Hold); 0 = aus. */
+  downsample: number;
+  echo: {
+    /** Abstand der Wiederholungen in Sekunden. */
+    time: number;
+    /** Anteil, der jeweils zurückgeführt wird (0 = ein einziges Echo). */
+    feedback: number;
+    /** Lautstärke des Echos; 0 = aus. */
+    mix: number;
+  };
   /** Raumanteil (Hall) 0 … 1. */
   space: number;
+  /** Konsolen-Grenzen: nur im Retro-Modus wirksam (siehe limits.ts). */
+  limits: boolean;
 }
 
 export const MAX_LAYERS = 8;
@@ -153,8 +176,15 @@ export const LIMITS = {
   brightness: [0, 1],
   cutoff: [40, 20000],
   resonance: [0, 1],
+  filterEnv: [-48, 48],
+  filterAttack: [0.0005, 2],
+  filterDecay: [0.01, 4],
   drive: [0, 1],
   bitDepth: [0, 16],
+  downsample: [0, 44100],
+  echoTime: [0.02, 1],
+  echoFeedback: [0, 0.9],
+  echoMix: [0, 1],
   space: [0, 1],
 } as const;
 
@@ -162,6 +192,7 @@ export const WAVES: readonly Wave[] = ['square', 'triangle', 'sawtooth', 'sine']
 export const NOISES: readonly NoiseColor[] = ['white', 'pink', 'lfsr'];
 export const MATERIALS: readonly Material[] = ['metal', 'wood', 'glass', 'membrane'];
 export const LAYER_KINDS: readonly LayerKind[] = ['tone', 'noise', 'fm', 'modal'];
+export const FILTER_TYPES: readonly FilterType[] = ['lowpass', 'highpass', 'bandpass'];
 const MODES: readonly Mode[] = ['retro', 'realistic'];
 export const CATEGORY_IDS: readonly CategoryId[] = ['coin', 'jump', 'laser', 'explosion', 'hit', 'powerup', 'ui', 'magic'];
 
@@ -276,6 +307,7 @@ export function normalizeRecipe(raw: unknown): Recipe {
     throw new Error(`Recipe version ${r.v} is newer than this Blipworks version supports (${RECIPE_VERSION}).`);
   }
   const f = obj(r.filter);
+  const e = obj(r.echo);
   const length = num(r.length, 0.3, LIMITS.length);
   const used = new Set<string>();
   const layers = (Array.isArray(r.layers) ? r.layers : [])
@@ -295,13 +327,26 @@ export function normalizeRecipe(raw: unknown): Recipe {
     pitch: normalizePitch(r.pitch, length),
     layers: layers.length ? layers : [newLayer('tone', 'retro', used)],
     filter: {
+      type: oneOf(f.type, FILTER_TYPES, 'lowpass'),
       cutoff: num(f.cutoff, 20000, LIMITS.cutoff),
       cutoffEnd: f.cutoffEnd === 0 ? 0 : num(f.cutoffEnd, 0, [0, LIMITS.cutoff[1]]),
       resonance: num(f.resonance, 0, LIMITS.resonance),
+      envAmount: num(f.envAmount, 0, LIMITS.filterEnv),
+      envAttack: num(f.envAttack, 0.002, LIMITS.filterAttack),
+      envDecay: num(f.envDecay, 0.2, LIMITS.filterDecay),
     },
     drive: num(r.drive, 0, LIMITS.drive),
     bitDepth: bits < 2 ? 0 : bits,
+    // unter 200 Hz bleibt vom Klang nichts übrig – das zählt als „aus“
+    downsample: ((d) => (d < 200 ? 0 : d))(num(r.downsample, 0, LIMITS.downsample)),
+    echo: {
+      time: num(e.time, 0.15, LIMITS.echoTime),
+      feedback: num(e.feedback, 0.35, LIMITS.echoFeedback),
+      mix: num(e.mix, 0, LIMITS.echoMix),
+    },
     space: num(r.space, 0, LIMITS.space),
+    // alte Rezepte ohne das Feld klingen weiter wie vorher (Grenzen aus)
+    limits: r.limits === true,
   };
 }
 
@@ -350,16 +395,6 @@ export function layerEnvelope(r: Recipe, l: Layer): Envelope {
 /** Tonhöhenverlauf, der für eine Ebene gilt. */
 export function layerPitch(r: Recipe, l: Layer): PitchCurve {
   return l.pitch ?? r.pitch;
-}
-
-/** Länge des Klangs ohne Hallfahne: bis die letzte hörbare Ebene verklungen ist. */
-export function soundLength(r: Recipe): number {
-  let end = 0;
-  for (const l of audibleLayers(r)) {
-    const e = layerEnvelope(r, l);
-    end = Math.max(end, e.delay + e.length);
-  }
-  return end > 0 ? end : r.length;
 }
 
 /** JSON-Text → Rezept. Wirft bei kaputtem JSON eine verständliche Meldung. */

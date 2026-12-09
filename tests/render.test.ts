@@ -69,13 +69,14 @@ describe('Klangeigenschaften', () => {
 
   it('der Tiefpass macht den Klang dunkler', () => {
     const base: Recipe = { ...presetRecipe('explosion', 'realistic'), space: 0, drive: 0 };
-    const bright = render({ ...base, filter: { cutoff: 12000, cutoffEnd: 0, resonance: 0 } }).samples;
-    const dark = render({ ...base, filter: { cutoff: 300, cutoffEnd: 0, resonance: 0 } }).samples;
+    const bright = render({ ...base, filter: { ...base.filter, cutoff: 12000, cutoffEnd: 0, resonance: 0 } }).samples;
+    const dark = render({ ...base, filter: { ...base.filter, cutoff: 300, cutoffEnd: 0, resonance: 0 } }).samples;
     expect(zeroCrossingRate(dark, SR)).toBeLessThan(zeroCrossingRate(bright, SR) * 0.5);
   });
 
   it('Bittiefe reduziert die Zahl der Pegelstufen', () => {
-    const base = { ...presetRecipe('jump', 'retro') };
+    // ohne Konsolen-Grenzen, sonst begrenzen schon die 16 Lautstärkestufen die Pegel
+    const base = { ...presetRecipe('jump', 'retro'), limits: false };
     const crushed = render({ ...base, bitDepth: 3 }, { normalize: false }).samples;
     const clean = render({ ...base, bitDepth: 0 }, { normalize: false }).samples;
     expect(countDistinct(crushed)).toBeLessThanOrEqual(9);

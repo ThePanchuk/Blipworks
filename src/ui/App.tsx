@@ -1,13 +1,13 @@
 /** Hauptfenster von Blipworks im XP-Stil. */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
-import { CATEGORIES, categoryLabel, parseRecipe, serializeRecipe, waveformPath, type CategoryId, type Mode, type Recipe } from '../engine';
+import { CATEGORIES, categoryLabel, channelsUsed, CONSOLE, consoleLimits, parseRecipe, serializeRecipe, waveformPath, type CategoryId, type Mode, type Recipe } from '../engine';
 import type { ParamDef } from '../app/params';
 import { downloadRecipe, pickRecipeFile, renderCached } from '../app/session';
 import type { SoundStore, TabId } from '../app/store';
 import { playSamples, stopPlayback } from '../audio/player';
 import { BasicsTab, EffectsTab, ExportTab, LayersTab, WaveDisplay, type LayerActions } from './panels';
 import type { SliderHandlers } from './ParamSlider';
-import { Balloon, Button, Group, Radio, Tabs, TaskPanel, ToolButton, ToolSeparator } from './xp/controls';
+import { Balloon, Button, Checkbox, Group, Radio, Tabs, TaskPanel, ToolButton, ToolSeparator } from './xp/controls';
 import { AppIcon, CategoryIcon, DiceIcon, ExportIcon, InfoIcon, NewIcon, OpenIcon, PlayIcon, SaveIcon, StopIcon, UndoIcon, WandIcon, WarningIcon } from './xp/icons';
 import { TooltipLayer } from './xp/Tooltip';
 import { MenuBar, type MenuDef } from './xp/MenuBar';
@@ -26,6 +26,8 @@ const MODE_NOTE: Record<Mode, string> = {
   retro: 'Console-style waves, bitcrushed, tiny and punchy.',
   realistic: 'Smooth waves, filtered noise and room – closer to real life.',
 };
+
+const LIMITS_NOTE = `Sound like a real 8-bit chip: ${CONSOLE.channels} channels, square, triangle and noise only, 16 volume steps, no filter or room.`;
 
 const SHORTCUTS: readonly [string, string][] = [
   ['Space or P', 'Play the sound'],
@@ -98,6 +100,8 @@ export function App({ store }: { store: SoundStore }) {
 
   const pick = useCallback((c: CategoryId) => run(() => store.pickCategory(c)), [run, store]);
   const setMode = useCallback((m: Mode) => run(() => store.setMode(m)), [run, store]);
+  const setLimits = useCallback((on: boolean) => run(() => store.setLimits(on)), [run, store]);
+  const limits = consoleLimits(r);
   const gen = useCallback(() => run(() => store.generate()), [run, store]);
   const mut = useCallback(() => run(() => store.mutate()), [run, store]);
   const newSound = useCallback(() => run(() => store.newSound()), [run, store]);
@@ -256,6 +260,14 @@ export function App({ store }: { store: SoundStore }) {
         { separator: true },
         { label: '&Retro 8-bit', check: 'radio', checked: r.mode === 'retro', hint: MODE_NOTE.retro, onSelect: () => setMode('retro') },
         { label: 'Rea&listic', check: 'radio', checked: r.mode === 'realistic', hint: MODE_NOTE.realistic, onSelect: () => setMode('realistic') },
+        {
+          label: '&Console limits',
+          check: 'checkbox',
+          checked: r.limits,
+          disabled: r.mode !== 'retro',
+          hint: LIMITS_NOTE,
+          onSelect: () => setLimits(!r.limits),
+        },
         { separator: true },
         ...CATEGORIES.map((c, i) => ({
           label: c.label,
@@ -383,6 +395,11 @@ export function App({ store }: { store: SoundStore }) {
                 <span>
                   Layers: {r.layers.length} · Seed: {r.seed}
                 </span>
+                {limits && (
+                  <span>
+                    Chip channels: {channelsUsed(r)} of {CONSOLE.channels}
+                  </span>
+                )}
               </TaskPanel>
             </aside>
           )}
@@ -396,7 +413,13 @@ export function App({ store }: { store: SoundStore }) {
                 <Radio checked={r.mode === 'realistic'} onSelect={() => setMode('realistic')}>
                   Realistic
                 </Radio>
-                <span className="bw-note">{MODE_NOTE[r.mode]}</span>
+                <span className="bw-style-sep" />
+                <span data-tip={LIMITS_NOTE}>
+                  <Checkbox checked={r.mode === 'retro' && r.limits} disabled={r.mode !== 'retro'} onChange={setLimits}>
+                    Console limits
+                  </Checkbox>
+                </span>
+                <span className="bw-note">{limits ? `${CONSOLE.channels} channels, square/triangle/noise, 16 volume steps.` : MODE_NOTE[r.mode]}</span>
               </div>
             </Group>
 
@@ -430,7 +453,7 @@ export function App({ store }: { store: SoundStore }) {
               <section className="xp-tabpanel" role="tabpanel" id="bw-panel" aria-labelledby={`bw-tab-${state.tab}`}>
                 {state.tab === 'basics' && <BasicsTab recipe={r} h={sliders} />}
                 {state.tab === 'layers' && <LayersTab recipe={r} selected={store.selectedLayer} h={sliders} edit={editNow} actions={layerActions} />}
-                {state.tab === 'effects' && <EffectsTab recipe={r} h={sliders} />}
+                {state.tab === 'effects' && <EffectsTab recipe={r} h={sliders} edit={editNow} onLimits={setLimits} />}
                 {state.tab === 'export' && <ExportTab onSave={save} onOpen={() => void open()} />}
               </section>
             </div>

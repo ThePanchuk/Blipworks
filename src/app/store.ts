@@ -157,6 +157,11 @@ export class SoundStore {
     this.set({ recipe: future[0], past: [...past, recipe], future: future.slice(1) });
   }
 
+  /** Konsolen-Grenzen an/aus (wirken nur im Retro-Modus). */
+  setLimits(on: boolean): void {
+    this.edit((d) => void (d.limits = on));
+  }
+
   setTab(tab: TabId): void {
     if (tab !== this.state.tab) this.set({ tab });
   }
