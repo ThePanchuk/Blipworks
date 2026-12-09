@@ -1,0 +1,84 @@
+body {
+  margin: 0;
+  background: #ece9d8;
+  font-family: Tahoma, Verdana, 'Segoe UI', sans-serif;
+  font-size: 13px;
+  color: #000;
+}
+.bench {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bench header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.bench h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.bench .sub {
+  color: #4d4d4d;
+}
+.bench .row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.bench .wrap {
+  flex-wrap: wrap;
+}
+.bench button {
+  font: inherit;
+  min-height: 28px;
+  padding: 3px 12px;
+  border: 1px solid #003c74;
+  border-radius: 3px;
+  background: linear-gradient(#ffffff, #ecebe6 86%, #d6d0c5);
+  cursor: pointer;
+}
+.bench button[aria-pressed='true'] {
+  background: #316ac5;
+  color: #fff;
+}
+.bench button.primary {
+  font-weight: 700;
+}
+.bench button:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: -4px;
+}
+.bench .display {
+  background: #000;
+  border: 2px solid;
+  border-color: #7f9db9 #fff #fff #7f9db9;
+  padding: 8px;
+}
+.bench .display svg {
+  display: block;
+  width: 100%;
+  height: 180px;
+}
+.bench .stats {
+  margin-left: 8px;
+  color: #4d4d4d;
+}
+.bench .json {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bench textarea {
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  border: 1px solid #7f9db9;
+  padding: 6px;
+}
+.bench .error {
+  color: #b00020;
+}

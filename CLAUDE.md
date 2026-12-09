@@ -21,4 +21,15 @@ System-Node unter Program Files ist 18.15 und zu alt. Werkzeuge direkt mit dem f
 
 ## Dev-Server
 
-Port 3100 (wird in Etappe 1 als `blipworks-dev` in `.claude/launch.json` eingetragen).
+Port 3100, Eintrag `blipworks-dev` in `.claude/launch.json` (hier und in `AIgames/.claude/`).
+Mit `?test` hängt die Seite `window.__bw` an (Rezept, Renderergebnis, `apply`, `render`, `generate`, …).
+
+## Aufbau
+
+- `src/engine/` – reines TypeScript, ohne DOM: `recipe.ts` (Rezept v1, `normalizeRecipe`),
+  `rng.ts` (Seed-Zufall), `presets.ts` (Kategorien, `generate`, `mutate`), `dsp.ts` (Oszillatoren,
+  Filter, Rauschen, Hall), `render.ts` (Rezept → Samples), `analysis.ts` (Pegel, Wellenform).
+- `src/audio/player.ts` – spielt fertige Samples ab.
+- `src/bench/` – Prüfstand aus Etappe 1; wird in Etappe 2 durch die XP-Oberfläche ersetzt.
+- Tests: `node node_modules/vitest/vitest.mjs run` · Typen: `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json`
+  (jeweils mit dem fnm-Node).

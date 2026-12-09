@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "blipworks-dev",
+      "runtimeExecutable": "C:/Users/stepa/AppData/Roaming/fnm/node-versions/v20.20.2/installation/node.exe",
+      "runtimeArgs": [
+        "C:/Users/stepa/Documents/AIgames/Blipworks/node_modules/vite/bin/vite.js",
+        "C:/Users/stepa/Documents/AIgames/Blipworks",
+        "--port",
+        "3100",
+        "--strictPort"
+      ],
+      "port": 3100
+    }
+  ]
+}

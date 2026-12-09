@@ -23,13 +23,24 @@ Windows-XP-Programms (Entwurf „D · XP Classic“, siehe `docs/design/`).
 
 ## 2. Technik
 
-- **Vite + React + TypeScript**, Tests mit **Vitest** – gleiche Basis wie HumPad. Paketversionen und
-  Lizenzen werden in Etappe 1 per `npm view` geprüft und hier eingetragen.
-- **Audio: eigene Web-Audio-Engine** (kein Tone.js). Begründung: Soundeffekte sind kurz und werden
-  fast immer komplett vorgerendert; eigene Knoten sind schlanker und genau steuerbar
-  (HumPad-Erfahrung: Tone-Stimmen kosten auch still Rechenzeit).
-- **Rendern immer offline** (`OfflineAudioContext`) → Puffer → Abspielen, Wellenform, Export kommen
-  aus demselben Puffer. Was man hört, ist exakt das, was exportiert wird.
+- **Vite + React + TypeScript**, Tests mit **Vitest** – gleiche Basis wie HumPad.
+
+  | Paket | Version | Lizenz | geprüft |
+  |---|---|---|---|
+  | vite | 8.4.2 | MIT | 2026-12-09 per `npm view` |
+  | react / react-dom | 19.3.1 | MIT | 〃 |
+  | @vitejs/plugin-react | 6.3.1 | MIT | 〃 |
+  | typescript | 7.0.2 | Apache-2.0 | 〃 |
+  | vitest | 5.1.2 | MIT | 〃 |
+  | @types/react / @types/react-dom | 19.3.3 / 19.3.0 | MIT | 〃 |
+
+  Sonst keine Laufzeit-Abhängigkeiten: die Engine ist reines TypeScript.
+- **Audio: eigene Engine in reinem TypeScript** (kein Tone.js, auch kein Web-Audio-Knotengraph).
+  Die Engine rechnet die Samples selbst (`src/engine/render.ts`); Web Audio ist nur der
+  Lautsprecher-Ausgang. Begründung: Soundeffekte sind kurz (eine 2-s-Explosion rendert in ~35 ms),
+  und so klingt es im Browser, in Node-Tests, im Export und später im Spiel bitgenau gleich.
+- **Rendern immer vorab** → Puffer → Abspielen, Wellenform, Export kommen aus demselben Puffer.
+  Was man hört, ist exakt das, was exportiert wird.
 - **Zufall mit Seed**: Generate/Mutate nutzen einen eigenen Zufallsgenerator mit Startwert (Seed). Ein Rezept
   plus Seed ergibt immer denselben Klang (wichtig für Tests, Undo und die Spiel-Bibliothek).
 - **Desktop: Electron-Hülle** wie bei HumPad (`desktop/`), rahmenloses Fenster mit unserer eigenen
