@@ -2,16 +2,22 @@
  * Hilfen rund um den Store: Rendern mit Zwischenspeicher, Sitzung im Browser merken,
  * Rezept-Dateien (.blip) speichern und öffnen.
  */
-import { normalizeRecipe, parseRecipe, render, serializeRecipe, type Recipe, type RenderResult } from '../engine';
+import { normalizeRecipe, parseBlip, render, sampleVersion, serializeBlip, type Recipe, type RenderResult } from '../engine';
+import { storeSample } from './samplebank';
 
 let lastRecipe: Recipe | null = null;
 let lastResult: RenderResult | null = null;
+let lastSamples = -1;
 
-/** Gleiches Rezept-Objekt → kein zweites Rendern (Vorschau und Play teilen sich das Ergebnis). */
+/**
+ * Gleiches Rezept-Objekt → kein zweites Rendern (Vorschau und Play teilen sich das Ergebnis).
+ * Kommt eine Aufnahme dazu (z. B. nach dem Laden beim Start), wird neu gerechnet.
+ */
 export function renderCached(r: Recipe): RenderResult {
-  if (r !== lastRecipe || !lastResult) {
+  if (r !== lastRecipe || !lastResult || lastSamples !== sampleVersion()) {
     lastResult = render(r);
     lastRecipe = r;
+    lastSamples = sampleVersion();
   }
   return lastResult;
 }
@@ -51,7 +57,8 @@ export function safeFileName(name: string): string {
 }
 
 export function downloadRecipe(r: Recipe): void {
-  const blob = new Blob([serializeRecipe(r)], { type: 'application/json' });
+  // Aufnahmen werden eingebettet, damit die Datei auch woanders vollständig ist
+  const blob = new Blob([serializeBlip(r)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -72,7 +79,9 @@ export function pickRecipeFile(): Promise<Recipe | null> {
       const file = input.files?.[0];
       if (!file) return resolve(null);
       try {
-        resolve(parseRecipe(await file.text()));
+        const { recipe, samples } = parseBlip(await file.text());
+        for (const s of samples) await storeSample(s);
+        resolve(recipe);
       } catch (e) {
         reject(e);
       }

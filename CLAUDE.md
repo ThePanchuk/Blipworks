@@ -22,18 +22,20 @@ System-Node unter Program Files ist 18.15 und zu alt. Werkzeuge direkt mit dem f
 ## Dev-Server
 
 Port 3100, Eintrag `blipworks-dev` in `.claude/launch.json` (hier und in `AIgames/.claude/`).
-Mit `?test` hängt die Seite `window.__bw = { store, renderCached }` an.
+Mit `?test` hängt die Seite `window.__bw = { store, renderCached, importAudioFile }` an.
 
 ## Aufbau
 
-- `src/engine/` – reines TypeScript, ohne DOM: `recipe.ts` (Rezept v4, `normalizeRecipe` wandelt ältere um), `limits.ts` (Konsolen-Grenzen,
+- `src/engine/` – reines TypeScript, ohne DOM: `recipe.ts` (Rezept v5, `normalizeRecipe` wandelt ältere um), `limits.ts` (Konsolen-Grenzen,
   welche Ebenen klingen, `soundLength`),
   `rng.ts` (Seed-Zufall), `presets.ts` (Kategorien mit Gruppen/Varianten, `generate`, `mutate`),
   `kit.ts` + `world.ts` (Baukasten und mehrschichtige Grundrezepte der Geräusch-Kategorien),
-  `scatter.ts` (Streu-Ebene), `dsp.ts` (Oszillatoren, Filter, Rauschen, Hall),
+  `scatter.ts` (Streu-Ebene), `samples.ts` (Aufnahmen-Speicher, Aufbereitung, WAV/base64),
+  `sampler.ts` (Sample-Ebene abspielen), `blip.ts` (.blip mit eingebetteten Aufnahmen), `dsp.ts` (Oszillatoren, Filter, Rauschen, Hall),
   `render.ts` (Rezept → Samples, Schleifen, Bewegung), `analysis.ts` (Pegel, Wellenform).
 - `src/app/` – `store.ts` (Zustand, Rückgängig), `params.ts` (Regler ↔ Rezept), `session.ts`
-  (Render-Zwischenspeicher, Sitzung merken, .blip speichern/öffnen).
+  (Render-Zwischenspeicher, Sitzung merken, .blip speichern/öffnen), `samplebank.ts`
+  (Audiodatei einlesen, Aufnahmen in IndexedDB).
 - `src/audio/player.ts` – spielt fertige Samples ab.
 - `src/ui/xp/` – XP-Bausteine; **jeder neue Knopf nutzt `Button`, `ToolButton`, `Radio`, `Checkbox`,
   `Select` oder `xp-tasklink`/`xp-listitem` – nie ungestylte `<button>`s** (Nutzerwunsch: alles im XP-Stil).

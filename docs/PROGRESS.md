@@ -180,3 +180,31 @@ Feedback: Die Konsolen-Grenzen bleiben bei neuen Retro-Sounds standardmäßig an
 
 Nächster Schritt: Feedback des Nutzers (bitte vor allem anhören: Schritte auf allen Böden, Tür,
 Glas, Regen, Feuer, Motor – was klingt noch künstlich?), dann Etappe 6 (Sample-Import).
+
+
+## 2026-12-09 – Etappe 6: Sample-Import ✅
+
+- **Neue Ebenenart „Sample“** (Rezept v5, ältere Rezepte werden umgewandelt): eigene WAV/OGG/MP3
+  über „Add layer → Sample from file...“, „Replace...“ in der Ebene oder per Drag & Drop aufs
+  Fenster (XP-Hinweis „Drop to add the recording as a sample layer“; mehrere Dateien = mehrere
+  Ebenen; keine Audiodatei oder 8 Ebenen voll → Sprechblase).
+- **Aufbereitung** (`src/engine/samples.ts`): Dekodieren über Web Audio (`decodeAudioData`, nur
+  zum Einlesen), dann Mono, höchstens 10 s (mit Hinweis), Spitzenpegel 1. Kennung = Prüfsumme des
+  Inhalts, gleiche Datei zweimal = eine Aufnahme. Dateien über 60 MB werden abgelehnt.
+- **Abspielen** (`sampler.ts`): Start/Ende (in ms angezeigt), Tune ±24 Halbtöne (Hermite-
+  Interpolation), Backwards, Loop (Naht weich überblendet, läuft so lange wie die Hüllkurve),
+  „Follows pitch“ (Sweep, Sprung, Vibrato ändern die Abspielgeschwindigkeit). Hüllkurve wird beim
+  Laden auf die Länge der Aufnahme gesetzt. Kleine Wellenform im Display-Stil zeigt den Ausschnitt.
+- **Speichern**: Aufnahmen liegen in IndexedDB und sind nach dem Neuladen wieder da (nicht mehr
+  benutzte werden beim Start aufgeräumt). `.blip`-Dateien betten benutzte Aufnahmen ein
+  (16 Bit, base64) – ein Rezept funktioniert so auch auf einem anderen Rechner.
+- Fehlt eine Aufnahme, ist die Ebene stumm mit Hinweis („choose the file again“). Unter Konsolen-
+  Grenzen schweigt sie wie FM/Modal/Scatter.
+- **184 Tests** grün (neu: Kennung, 16-Bit-Rundweg, Mono/Kürzen/Normalisieren, WAV-Kopf,
+  Rückwärts, Ausschnitt, +12 Halbtöne, knackfreie Schleife, Tonhöhe folgen, fehlende Aufnahme,
+  Grenzen, Regler, .blip mit Aufnahmen, Store), Typprüfung und Build sauber.
+  Im Browser geprüft: WAV einlesen (22,05 kHz → Browser-Rate), Ebene mit Wellenform/Ausschnitt,
+  Rückwärts, Neuladen (Aufnahme aus IndexedDB), Drag & Drop inkl. Ablehnung einer Textdatei.
+
+Nächster Schritt: Feedback des Nutzers (bitte mit einer eigenen Aufnahme ausprobieren: ziehen,
+schneiden, rückwärts, Schleife, Tune), dann Etappe 7 (Export).

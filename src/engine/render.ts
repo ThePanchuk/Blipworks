@@ -13,6 +13,8 @@
  */
 import { applyEcho, MODAL_TABLES, NoiseSource, oscSample, quantize, reverb, saturate, SVF } from './dsp';
 import { scatterVoice } from './scatter';
+import { sampleVoice } from './sampler';
+import { getSample } from './samples';
 import { CONSOLE, consoleDuty, consoleLimits, consoleWave, playingLayers, soundLength } from './limits';
 import { createRng, type Rng } from './rng';
 import { layerEnvelope, layerPitch, type Layer, type PitchCurve, type Recipe } from './recipe';
@@ -290,6 +292,12 @@ function makeVoice(r: Recipe, l: Layer, c: VoiceCtx): Voice {
       // eigener Zufall je Ebene: eine neue Streu-Ebene verändert das Rauschen der anderen nicht
       const own = createRng((r.seed ^ 0x2545f491 ^ Math.imul(c.index + 1, 0x9e3779b1)) >>> 0);
       return voice(scatterVoice(l, sr, own, freq, steady ? loopLen : null, env.length));
+    }
+    case 'sample': {
+      const s = getSample(l.sample);
+      // fehlende Aufnahmen zählen nicht zu den klingenden Ebenen (limits.ts) – nur zur Sicherheit
+      if (!s) return voice(() => 0);
+      return voice(sampleVoice(l, s, sr, freq, pc.start));
     }
   }
 }

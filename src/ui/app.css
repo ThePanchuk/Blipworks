@@ -400,3 +400,52 @@
   background: #d0d0bf;
   margin: 0 4px;
 }
+
+/* Sample-Ebene: Datei und kleine Wellenform im Stil des Vorschau-Displays */
+.bw-layer-opts:has(.bw-sample-view) {
+  flex-direction: column;
+  align-items: stretch;
+}
+.bw-sample-file {
+  gap: 10px;
+  justify-content: space-between;
+}
+.bw-sample-view {
+  position: relative;
+  height: 60px;
+  background: #000;
+  border: 1px solid #7f9db9;
+  box-shadow: inset 1px 1px 0 #404040;
+}
+.bw-sample-view svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Datei über dem Fenster: Hinweis zum Ablegen */
+.bw-drop {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(49, 106, 197, 0.18);
+  border: 3px dashed #316ac5;
+  pointer-events: none;
+}
+.bw-drop > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  background: #ffffe1;
+  border: 1px solid #000;
+  font-weight: bold;
+}
+
+/* Bezugsrahmen für den Ablege-Hinweis */
+.xp-window {
+  position: relative;
+}

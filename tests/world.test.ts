@@ -274,7 +274,7 @@ describe('Haupt-Regler bei mehrschichtigen Vorlagen', () => {
 describe('Rezept v4 und Store', () => {
   it('ältere Rezepte bekommen neutrale Werte (klingen wie vorher)', () => {
     const r = normalizeRecipe({ v: 3, mode: 'realistic', layers: [{ kind: 'noise', color: 'pink', level: 0.5 }] });
-    expect(r.v).toBe(4);
+    expect(r.v).toBeGreaterThanOrEqual(4);
     expect(r.loop).toBe(false);
     expect(r.variant).toBe('');
     expect(r.motion.level).toBe(0);

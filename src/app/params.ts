@@ -4,6 +4,7 @@
  */
 import {
   consoleLimits,
+  getSample,
   type FilterType,
   type Grain,
   type Layer,
@@ -604,6 +605,52 @@ export function layerParams(r: Recipe, i: number): ParamDef[] {
           format: (v) => (v <= 0.02 ? 'random' : v >= 0.98 ? 'even' : fmtPct(v)),
         },
       ];
+    case 'sample': {
+      /** Stelle in der Aufnahme als Zeit anzeigen (wenn die Aufnahme da ist). */
+      const at = (x: Recipe, v: number) => {
+        const y = x.layers[i];
+        const smp = y?.kind === 'sample' ? getSample(y.sample) : undefined;
+        return smp ? fmtTime((v * smp.data.length) / smp.rate) : fmtPct(v);
+      };
+      const sl = (x: Recipe) => {
+        const y = x.layers[i];
+        return y?.kind === 'sample' ? y : null;
+      };
+      return [
+        level,
+        {
+          id: `layer${i}-start`, label: 'Start', hint: 'Where in the recording the layer starts.', min: 0, max: 0.99, step: 0.001,
+          get: (x) => sl(x)?.start ?? 0,
+          set: (x, v) => {
+            const y = sl(x);
+            if (!y) return;
+            y.start = v;
+            if (y.end < v + 0.005) y.end = Math.min(1, v + 0.005);
+          },
+          format: (v, x) => at(x, v),
+        },
+        {
+          id: `layer${i}-end`, label: 'End', hint: 'Where in the recording the layer stops.', min: 0.005, max: 1, step: 0.001,
+          get: (x) => sl(x)?.end ?? 1,
+          set: (x, v) => {
+            const y = sl(x);
+            if (!y) return;
+            y.end = v;
+            if (y.start > v - 0.005) y.start = Math.max(0, v - 0.005);
+          },
+          format: (v, x) => at(x, v),
+        },
+        {
+          id: `layer${i}-tune`, label: 'Tune', hint: 'Higher plays faster and shorter, lower plays slower and deeper (semitones).', min: -24, max: 24, step: 1,
+          get: (x) => sl(x)?.detune ?? 0,
+          set: (x, v) => {
+            const y = sl(x);
+            if (y) y.detune = v;
+          },
+          format: (v) => (Math.round(v) === 0 ? 'original' : fmtSt(v)),
+        },
+      ];
+    }
   }
 }
 
@@ -628,13 +675,21 @@ export function layerPitchParams(i: number): ParamDef[] {
   );
 }
 
-export const LAYER_KIND_LABEL: Record<LayerKind, string> = { tone: 'Tone', noise: 'Noise', fm: 'FM', modal: 'Modal', scatter: 'Scatter' };
+export const LAYER_KIND_LABEL: Record<LayerKind, string> = {
+  tone: 'Tone',
+  noise: 'Noise',
+  fm: 'FM',
+  modal: 'Modal',
+  scatter: 'Scatter',
+  sample: 'Sample',
+};
 export const LAYER_KIND_HINT: Record<LayerKind, string> = {
   tone: 'A plain wave: beeps, blips, chiptune voices.',
   noise: 'Hiss and rumble: explosions, wind, steam, hits.',
   fm: 'Frequency modulation: bells, metal, zaps and growls.',
   modal: 'A struck object that rings out: metal, wood, glass or drum skin.',
   scatter: 'Many tiny sounds at random times: rain, crackling fire, bubbles, gravel, shards.',
+  sample: 'Your own recording (WAV, OGG or MP3): cut it, tune it, play it backwards or loop it.',
 };
 
 /** Anzeigename einer Ebene, z. B. „Noise 2“ (gezählt je Art). */

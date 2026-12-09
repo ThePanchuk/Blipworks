@@ -13,7 +13,10 @@ import {
   newLayer,
   normalizeRecipe,
   presetRecipe,
+  regionSeconds,
   type CategoryId,
+  type SampleData,
+  type SampleLayer,
   type LayerKind,
   type Mode,
   type Recipe,
@@ -67,6 +70,11 @@ export class SoundStore {
   }
   get canRedo(): boolean {
     return this.state.future.length > 0;
+  }
+
+  /** Oberfläche neu zeichnen lassen, ohne etwas zu ändern (z. B. wenn Aufnahmen geladen wurden). */
+  touch(): void {
+    this.set({});
   }
 
   private set(patch: Partial<AppState>): void {
@@ -206,6 +214,24 @@ export class SoundStore {
     this.set({ layer: layer.id });
   }
 
+  /** Neue Sample-Ebene mit einer Aufnahme; die Hüllkurve deckt die ganze Aufnahme ab. */
+  addSampleLayer(sample: SampleData): void {
+    if (!this.canAddLayer) return;
+    const used = new Set(this.state.recipe.layers.map((l) => l.id));
+    const layer = newLayer('sample', this.state.recipe.mode, used) as SampleLayer;
+    fitSample(layer, sample);
+    this.edit((d) => void d.layers.push(layer));
+    this.set({ layer: layer.id, tab: 'layers' });
+  }
+
+  /** Andere Aufnahme in eine vorhandene Sample-Ebene laden (Ausschnitt beginnt neu). */
+  setLayerSample(id: string, sample: SampleData): void {
+    this.edit((d) => {
+      const l = d.layers.find((x) => x.id === id);
+      if (l?.kind === 'sample') fitSample(l, sample);
+    });
+  }
+
   duplicateLayer(id: string): void {
     const r = this.state.recipe;
     const i = r.layers.findIndex((l) => l.id === id);
@@ -251,4 +277,14 @@ export class SoundStore {
       if (l) l.solo = !l.solo;
     });
   }
+}
+
+/** Aufnahme in eine Sample-Ebene eintragen: ganzer Ausschnitt, Hüllkurve so lang wie die Aufnahme. */
+function fitSample(l: SampleLayer, s: SampleData): void {
+  l.sample = s.id;
+  l.name = s.name;
+  l.start = 0;
+  l.end = 1;
+  const secs = regionSeconds(l, s);
+  if (!l.loop) l.env = { delay: l.env?.delay ?? 0, attack: 0.0005, sustain: 0.9, length: Math.min(6, Math.max(0.05, secs * 1.02)) };
 }

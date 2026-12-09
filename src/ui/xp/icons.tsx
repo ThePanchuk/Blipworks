@@ -726,12 +726,31 @@ function ScatterLayerIco({ u }: { u: string }) {
   );
 }
 
+/** Sample-Ebene: silbernes Mikrofon mit Gitterkorb. */
+function SampleLayerIco({ u }: { u: string }) {
+  return (
+    <>
+      <defs>
+        <Rad id={`${u}h`} stops={[[0, '#FFFFFF'], [0.5, '#C9D2DF'], [1, '#6B7890']]} cx={0.35} cy={0.3} r={0.8} />
+        <Lin id={`${u}b`} stops={[[0, '#5A6476'], [0.5, '#2B313C'], [1, '#14181F']]} x2={1} y2={0} />
+      </defs>
+      <path d="M6 11.5a6 6 0 0 0 12 0" fill="none" stroke="#4F5A6E" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M12 17.5v3.5M8.5 22h7" stroke="#4F5A6E" strokeWidth="1.6" strokeLinecap="round" />
+      <rect x="8" y="1.5" width="8" height="14" rx="4" fill={`url(#${u}h)`} stroke="#3E4757" />
+      <path d="M8.6 5.5h6.8M8.3 8h7.4M8.3 10.5h7.4M8.6 13h6.8" stroke="#6B7890" strokeWidth="0.7" opacity="0.8" />
+      <rect x="10.2" y="14.2" width="3.6" height="3.4" rx="0.6" fill={`url(#${u}b)`} />
+      <ellipse cx="10.4" cy="4" rx="1.3" ry="1.8" fill="#FFFFFF" opacity="0.8" />
+    </>
+  );
+}
+
 const LAYER_DRAW: Record<LayerKind, (p: { u: string }) => ReactElement> = {
   tone: ToneLayerIco,
   noise: NoiseLayerIco,
   fm: FmLayerIco,
   modal: ModalLayerIco,
   scatter: ScatterLayerIco,
+  sample: SampleLayerIco,
 };
 
 export function LayerIcon({ kind, size = 16 }: P & { kind: LayerKind }): ReactElement {

@@ -24,6 +24,9 @@ import {
 } from '../app/params';
 import {
   channelsUsed,
+  getSample,
+  waveformPath,
+  type SampleLayer,
   CONSOLE,
   consoleLimits,
   layerStatus,
@@ -143,6 +146,8 @@ export function EffectsTab({
 export interface LayerActions {
   select: (id: string) => void;
   add: (kind: LayerKind) => void;
+  /** Aufnahme wählen: neue Sample-Ebene (ohne id) oder neue Aufnahme für die Ebene id. */
+  pickSample: (id?: string) => void;
   duplicate: (id: string) => void;
   remove: (id: string) => void;
   move: (id: string, dir: -1 | 1) => void;
@@ -167,7 +172,30 @@ function layerSummary(l: Layer): string {
       return MATERIAL_LABEL[l.material];
     case 'scatter':
       return `${GRAIN_LABEL[l.grain]} ${l.density < 10 ? l.density.toFixed(1) : Math.round(l.density)}/s`;
+    case 'sample':
+      return l.name ? (l.name.length > 14 ? `${l.name.slice(0, 13)}…` : l.name) : 'no file';
   }
+}
+
+/** Kleine Wellenform der ganzen Aufnahme; der gewählte Ausschnitt ist hell hervorgehoben. */
+function SampleView({ l }: { l: SampleLayer }) {
+  const s = getSample(l.sample);
+  if (!s) return null;
+  const path = waveformPath(s.data, 400, 60, 160);
+  return (
+    <div className="bw-sample-view" aria-label={`Waveform of ${s.name}, ${(s.data.length / s.rate).toFixed(2)} seconds`} role="img">
+      <svg viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">
+        <rect x={l.start * 400} y="0" width={(l.end - l.start) * 400} height="60" fill="#0E3D0E" />
+        <path d={path} fill="#3CFF3C" />
+        {/* außerhalb des Ausschnitts abgedunkelt */}
+        <rect x="0" y="0" width={l.start * 400} height="60" fill="#000" opacity="0.65" />
+        <rect x={l.end * 400} y="0" width={(1 - l.end) * 400} height="60" fill="#000" opacity="0.65" />
+        <line x1={l.start * 400} x2={l.start * 400} y1="0" y2="60" stroke="#FFE14A" vectorEffect="non-scaling-stroke" />
+        <line x1={l.end * 400} x2={l.end * 400} y1="0" y2="60" stroke="#FFE14A" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <span className="bw-display-time is-right">{(s.data.length / s.rate).toFixed(2)} s</span>
+    </div>
+  );
 }
 
 /** Layers-Reiter: Liste der Ebenen links, Eigenschaften der gewählten Ebene rechts. */
@@ -215,10 +243,10 @@ export function LayersTab({
           tip={full ? `A sound can have up to ${MAX_LAYERS} layers.` : 'Add a new layer to this sound.'}
           onHint={h.onHint}
           items={LAYER_KINDS.map((k) => ({
-            label: LAYER_KIND_LABEL[k],
+            label: k === 'sample' ? 'Sample from file...' : LAYER_KIND_LABEL[k],
             icon: <LayerIcon kind={k} />,
             hint: LAYER_KIND_HINT[k],
-            onSelect: () => actions.add(k),
+            onSelect: () => (k === 'sample' ? actions.pickSample() : actions.add(k)),
           }))}
         />
         <Button disabled={full} onClick={() => actions.duplicate(l.id)} data-tip="Duplicate the selected layer">
@@ -344,6 +372,34 @@ export function LayersTab({
                     onChange={(v) => setOn((d) => void ((d as ScatterLayer).grain = v))}
                   />
                 </label>
+              )}
+              {l.kind === 'sample' && (
+                <>
+                  <div className="bw-row bw-sample-file">
+                    <span>
+                      File: <b>{l.name || '(none)'}</b>
+                    </span>
+                    <Button onClick={() => actions.pickSample(l.id)} data-tip="Choose a WAV, OGG or MP3 file (or drop one onto the window)">
+                      <OpenIcon size={16} /> {l.sample ? 'Replace...' : 'Choose file...'}
+                    </Button>
+                  </div>
+                  <SampleView l={l} />
+                  <div className="bw-row">
+                    <Checkbox checked={l.reverse} onChange={(v) => setOn((d) => void ((d as SampleLayer).reverse = v))}>
+                      Backwards
+                    </Checkbox>
+                    <span data-tip="Repeats the cut part for as long as the layer's envelope lasts.">
+                      <Checkbox checked={l.loop} onChange={(v) => setOn((d) => void ((d as SampleLayer).loop = v))}>
+                        Loop
+                      </Checkbox>
+                    </span>
+                    <span data-tip="Pitch sweeps, jumps and vibrato change the playback speed.">
+                      <Checkbox checked={l.trackPitch} onChange={(v) => setOn((d) => void ((d as SampleLayer).trackPitch = v))}>
+                        Follows pitch
+                      </Checkbox>
+                    </span>
+                  </div>
+                </>
               )}
               {l.kind === 'modal' && (
                 <label className="bw-inline">

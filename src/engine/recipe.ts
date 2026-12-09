@@ -10,9 +10,11 @@
  * Version 4 (Etappe 5): Streu-Ebene (`scatter`: Regen, Knistern, Blubbern, Kies), eigener
  * Tief-/Hochpass je Rauschebene, Bewegung (`motion`: Wind-Böen, Schwellen), nahtlose Schleifen
  * (`loop`) und Varianten einer Kategorie (`variant`, z. B. Untergrund bei Schritten).
+ * Version 5 (Etappe 6): Sample-Ebene mit eigener Aufnahme (Ausschnitt, Stimmung, rückwärts,
+ * Schleife). Das Rezept nennt nur die Kennung der Aufnahme; die Daten liegen in samples.ts.
  * Ältere Rezepte werden beim Einlesen automatisch umgewandelt – sie klingen danach wie vorher.
  */
-export const RECIPE_VERSION = 4 as const;
+export const RECIPE_VERSION = 5 as const;
 
 export type Mode = 'retro' | 'realistic';
 export type CategoryId =
@@ -23,7 +25,7 @@ export type Wave = 'square' | 'triangle' | 'sawtooth' | 'sine';
 export type NoiseColor = 'white' | 'pink' | 'lfsr';
 /** Material eines angeschlagenen Körpers (Modal-Ebene). */
 export type Material = 'metal' | 'wood' | 'glass' | 'membrane';
-export type LayerKind = 'tone' | 'noise' | 'fm' | 'modal' | 'scatter';
+export type LayerKind = 'tone' | 'noise' | 'fm' | 'modal' | 'scatter' | 'sample';
 /** Art der Einzelereignisse einer Streu-Ebene: Knackser, Tropfen (steigend), Klingen. */
 export type Grain = 'tick' | 'drop' | 'ping';
 /** Form der Bewegung: gleichmäßige Welle oder zufällige Böen. */
@@ -134,7 +136,28 @@ export interface ScatterLayer extends LayerBase {
   regular: number;
 }
 
-export type Layer = ToneLayer | NoiseLayer | FmLayer | ModalLayer | ScatterLayer;
+/** Eigene Aufnahme (WAV, OGG, MP3). */
+export interface SampleLayer extends LayerBase {
+  kind: 'sample';
+  /** Kennung der Aufnahme im Sample-Speicher; leer = noch keine gewählt. */
+  sample: string;
+  /** Dateiname zur Anzeige (falls die Aufnahme fehlt). */
+  name: string;
+  /** Beginn des Ausschnitts, Anteil 0 … 1 der Aufnahme. */
+  start: number;
+  /** Ende des Ausschnitts, Anteil 0 … 1 (größer als start). */
+  end: number;
+  /** Rückwärts abspielen. */
+  reverse: boolean;
+  /** Ausschnitt wiederholen, solange die Hüllkurve offen ist. */
+  loop: boolean;
+  /** Abspielgeschwindigkeit folgt dem Tonhöhenverlauf (Sweep, Sprung, Vibrato). */
+  trackPitch: boolean;
+  /** Stimmung in Halbtönen (höher = schneller und kürzer). */
+  detune: number;
+}
+
+export type Layer = ToneLayer | NoiseLayer | FmLayer | ModalLayer | ScatterLayer | SampleLayer;
 
 export interface Recipe {
   v: typeof RECIPE_VERSION;
@@ -245,7 +268,7 @@ export const LIMITS = {
 export const WAVES: readonly Wave[] = ['square', 'triangle', 'sawtooth', 'sine'];
 export const NOISES: readonly NoiseColor[] = ['white', 'pink', 'lfsr'];
 export const MATERIALS: readonly Material[] = ['metal', 'wood', 'glass', 'membrane'];
-export const LAYER_KINDS: readonly LayerKind[] = ['tone', 'noise', 'fm', 'modal', 'scatter'];
+export const LAYER_KINDS: readonly LayerKind[] = ['tone', 'noise', 'fm', 'modal', 'scatter', 'sample'];
 export const GRAINS: readonly Grain[] = ['tick', 'drop', 'ping'];
 export const MOTION_SHAPES: readonly MotionShape[] = ['wave', 'gusts'];
 export const FILTER_TYPES: readonly FilterType[] = ['lowpass', 'highpass', 'bandpass'];
@@ -367,6 +390,21 @@ function normalizeLayer(raw: unknown, used: Set<string>): Layer | null {
         regular: num(l.regular, 0, LIMITS.regular),
       };
     }
+    case 'sample': {
+      const start = num(l.start, 0, [0, 0.99]);
+      return {
+        ...base,
+        kind,
+        sample: typeof l.sample === 'string' ? l.sample.replace(/[^a-z0-9-]/g, '').slice(0, 24) : '',
+        name: typeof l.name === 'string' ? l.name.trim().slice(0, 60) : '',
+        start,
+        end: num(l.end, 1, [Math.min(1, start + 0.005), 1]),
+        reverse: l.reverse === true,
+        loop: l.loop === true,
+        trackPitch: l.trackPitch === true,
+        detune: num(l.detune, 0, LIMITS.detune),
+      };
+    }
   }
 }
 
@@ -482,6 +520,22 @@ export function newLayer(kind: LayerKind, mode: Mode, used: Set<string> = new Se
         spread: 0.8,
         regular: 0,
         pitch: { start: 2500, end: 2500, jumpRatio: 0, jumpAt: 0, vibratoDepth: 0, vibratoRate: 0 },
+      };
+    case 'sample':
+      return {
+        ...base,
+        kind,
+        level: 0.8,
+        sample: '',
+        name: '',
+        start: 0,
+        end: 1,
+        reverse: false,
+        loop: false,
+        trackPitch: false,
+        detune: 0,
+        // eine Aufnahme spielt mit eigener Hüllkurve – die Länge setzt der Import passend
+        env: { delay: 0, attack: 0.0005, sustain: 0.9, length: 1 },
       };
   }
 }

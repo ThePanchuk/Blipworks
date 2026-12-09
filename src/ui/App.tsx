@@ -1,5 +1,5 @@
 /** Hauptfenster von Blipworks im XP-Stil. */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import {
   CATEGORIES,
   categoryLabel,
@@ -7,7 +7,10 @@ import {
   channelsUsed,
   CONSOLE,
   consoleLimits,
+  MAX_LAYERS,
+  MAX_SAMPLE_SECONDS,
   parseRecipe,
+  sampleVersion,
   serializeRecipe,
   variantLabel,
   waveformPath,
@@ -17,13 +20,14 @@ import {
   type Recipe,
 } from '../engine';
 import type { ParamDef } from '../app/params';
+import { importAudioFile, isAudioFile, pickAudioFile } from '../app/samplebank';
 import { downloadRecipe, pickRecipeFile, renderCached } from '../app/session';
 import type { SoundStore, TabId } from '../app/store';
 import { playSamples, stopPlayback } from '../audio/player';
 import { BasicsTab, EffectsTab, ExportTab, LayersTab, WaveDisplay, type LayerActions } from './panels';
 import type { SliderHandlers } from './ParamSlider';
 import { Balloon, Button, Checkbox, Group, Radio, Tabs, TaskPanel, ToolButton, ToolSeparator } from './xp/controls';
-import { AppIcon, CategoryIcon, DiceIcon, ExportIcon, InfoIcon, NewIcon, OpenIcon, PlayIcon, SaveIcon, StopIcon, UndoIcon, WandIcon, WarningIcon } from './xp/icons';
+import { AppIcon, CategoryIcon, LayerIcon, DiceIcon, ExportIcon, InfoIcon, NewIcon, OpenIcon, PlayIcon, SaveIcon, StopIcon, UndoIcon, WandIcon, WarningIcon } from './xp/icons';
 import { TooltipLayer } from './xp/Tooltip';
 import { MenuBar, type MenuDef } from './xp/MenuBar';
 import { Dialog, TitleBar } from './xp/Window';
@@ -72,7 +76,9 @@ function usesSpace(t: EventTarget | null): boolean {
 export function App({ store }: { store: SoundStore }) {
   const state = useSyncExternalStore(store.subscribe, store.getState);
   const r = state.recipe;
-  const result = useMemo(() => renderCached(r), [r]);
+  // neu rechnen auch dann, wenn eine Aufnahme nachgeladen wurde
+  const samplesVer = sampleVersion();
+  const result = useMemo(() => renderCached(r), [r, samplesVer]);
   const path = useMemo(() => waveformPath(result.samples, 600, 100), [result]);
 
   const [autoPlay, setAutoPlay] = useState(true);
@@ -84,6 +90,7 @@ export function App({ store }: { store: SoundStore }) {
   const [dialog, setDialog] = useState<DialogId>(null);
   const [balloon, setBalloon] = useState<{ title: string; text: string } | null>(null);
   const [play, setPlay] = useState({ id: 0, on: false });
+  const [dragging, setDragging] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const balloonTimer = useRef(0);
 
@@ -162,9 +169,58 @@ export function App({ store }: { store: SoundStore }) {
     [store, autoPlay, doPlay],
   );
   const editNow = useCallback((fn: (d: Recipe) => void) => run(() => store.edit(fn)), [run, store]);
+  /** Audiodatei als Aufnahme übernehmen: neue Sample-Ebene oder Ersatz in Ebene `target`. */
+  const takeAudio = useCallback(
+    async (file: File, target?: string) => {
+      if (!target && !store.canAddLayer) {
+        say(`A sound can have up to ${MAX_LAYERS} layers. Delete one first.`, 'No room for another layer');
+        return;
+      }
+      setHint(`Reading “${file.name}”...`);
+      try {
+        const { sample, truncated } = await importAudioFile(file);
+        run(() => (target ? store.setLayerSample(target, sample) : store.addSampleLayer(sample)));
+        if (truncated) say(`Only the first ${MAX_SAMPLE_SECONDS} seconds of “${file.name}” are used.`, 'Recording shortened');
+      } catch (e) {
+        say(e instanceof Error ? e.message : String(e), 'Could not use the file');
+      } finally {
+        setHint('');
+      }
+    },
+    [run, store, say],
+  );
+  const pickSample = useCallback(
+    async (target?: string) => {
+      const file = await pickAudioFile();
+      if (file) await takeAudio(file, target);
+    },
+    [takeAudio],
+  );
+
+  const onDragOver = (e: ReactDragEvent) => {
+    if (!e.dataTransfer.types.includes('Files')) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    setDragging(true);
+  };
+  const onDrop = (e: ReactDragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    const files = Array.from(e.dataTransfer.files);
+    const audio = files.filter(isAudioFile);
+    if (!audio.length) {
+      if (files.length) say('Drop a WAV, OGG or MP3 file to add it as a sample layer.', 'Not an audio file');
+      return;
+    }
+    void (async () => {
+      for (const f of audio) await takeAudio(f);
+    })();
+  };
+
   const layerActions: LayerActions = useMemo(
     () => ({
       select: (id) => store.selectLayer(id),
+      pickSample: (id) => void pickSample(id),
       add: (kind) => run(() => store.addLayer(kind)),
       duplicate: (id) => run(() => store.duplicateLayer(id)),
       remove: (id) => run(() => store.removeLayer(id)),
@@ -172,7 +228,7 @@ export function App({ store }: { store: SoundStore }) {
       mute: (id) => run(() => store.toggleMute(id)),
       solo: (id) => run(() => store.toggleSolo(id)),
     }),
-    [run, store],
+    [run, store, pickSample],
   );
 
   // Tastenkürzel
@@ -323,7 +379,22 @@ export function App({ store }: { store: SoundStore }) {
 
   return (
     <div className={`xp-desktop${maximized ? ' is-max' : ''}`}>
-      <div className="xp-window" aria-label="Blipworks">
+      <div
+        className="xp-window"
+        aria-label="Blipworks"
+        onDragOver={onDragOver}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={onDrop}
+      >
+        {dragging && (
+          <div className="bw-drop" aria-hidden="true">
+            <div>
+              <LayerIcon kind="sample" size={32} /> Drop to add the recording as a sample layer
+            </div>
+          </div>
+        )}
         <TitleBar
           title={`${r.name} - Blipworks`}
           onMinimize={desktopOnly}

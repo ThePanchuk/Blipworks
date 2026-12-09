@@ -67,7 +67,8 @@ describe('Rezept Version 2', () => {
   });
 
   it('jede Ebenenart klingt, ohne Übersteuerung', () => {
-    for (const kind of LAYER_KINDS) {
+    // Sample braucht eine Aufnahme – eigene Tests in samples.test.ts
+    for (const kind of LAYER_KINDS.filter((k) => k !== 'sample')) {
       const s = render(single(kind)).samples;
       expect(s.every(Number.isFinite), kind).toBe(true);
       expect(rms(s), kind).toBeGreaterThan(0.02);
@@ -213,8 +214,9 @@ describe('Ebenen-Regler', () => {
       ['Level', 'Detune', 'Ratio', 'Depth', 'Depth at end'],
       ['Level', 'Detune', 'Ring time', 'Brightness'],
       ['Level', 'Density', 'Density at end', 'Grain length', 'Pitch spread', 'Rhythm'],
+      ['Level', 'Start', 'End', 'Tune'],
     ]);
-    expect(r.layers.map((_, i) => layerName(r, i))).toEqual(['Tone 1', 'Noise 1', 'FM 1', 'Modal 1', 'Scatter 1']);
+    expect(r.layers.map((_, i) => layerName(r, i))).toEqual(['Tone 1', 'Noise 1', 'FM 1', 'Modal 1', 'Scatter 1', 'Sample 1']);
   });
 
   it('Hüllkurven- und Tonhöhen-Regler wirken auf die eigene Ebene', () => {

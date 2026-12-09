@@ -3,7 +3,7 @@
  *
  * - höchstens 4 Kanäle gleichzeitig (weitere Ebenen schweigen),
  * - nur Rechteck (Tastgrad 12,5/25/50 %), Dreieck und Schieberegister-Rauschen;
- *   Sinus klingt als Dreieck, Sägezahn als Rechteck, FM, Modal und Streu-Ebenen schweigen,
+ *   Sinus klingt als Dreieck, Sägezahn als Rechteck, FM, Modal, Streu- und Sample-Ebenen schweigen,
  * - Lautstärke in 16 Stufen, Tonhöhe und Lautstärke ändern sich nur 60-mal pro Sekunde,
  * - kein Filter (auch nicht je Rauschebene), keine Sättigung, kein Hall, keine Bewegung
  *   (Echo, Bitcrush und Abtastrate bleiben erlaubt –
@@ -12,6 +12,7 @@
  * Hier steht auch, welche Ebenen tatsächlich klingen, und damit die Länge des Sounds.
  */
 import { audibleLayers, layerEnvelope, type Layer, type Recipe, type Wave } from './recipe';
+import { hasSample } from './samples';
 
 export const CONSOLE = {
   channels: 4,
@@ -56,13 +57,21 @@ export function layerStatus(r: Recipe): Map<string, LayerStatus> {
       out.set(l.id, { plays: false, note: null });
       continue;
     }
+    if (l.kind === 'sample' && !hasSample(l.sample)) {
+      const note = l.sample
+        ? `The recording “${l.name || 'unknown'}” is missing – choose the file again.`
+        : 'No recording yet – choose a WAV, OGG or MP3 file.';
+      out.set(l.id, { plays: false, note });
+      continue;
+    }
     if (!limits) {
       out.set(l.id, { plays: true, note: null });
       continue;
     }
-    if (l.kind === 'fm' || l.kind === 'modal' || l.kind === 'scatter') {
-      const what = l.kind === 'fm' ? 'FM' : l.kind === 'modal' ? 'struck objects' : 'scatter many small sounds';
-      out.set(l.id, { plays: false, note: `An 8-bit sound chip can't do ${what} – silent with console limits.` });
+    if (l.kind === 'fm' || l.kind === 'modal' || l.kind === 'scatter' || l.kind === 'sample') {
+      const what =
+        l.kind === 'fm' ? 'do FM' : l.kind === 'modal' ? 'do struck objects' : l.kind === 'scatter' ? 'scatter many small sounds' : 'play recordings';
+      out.set(l.id, { plays: false, note: `An 8-bit sound chip can't ${what} – silent with console limits.` });
       continue;
     }
     if (channels >= CONSOLE.channels) {
