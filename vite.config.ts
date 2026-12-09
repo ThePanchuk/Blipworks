@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [react()],
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  // Der OGG/MP3-Encoder (WASM eingebettet, ~780 kB) ist ein eigener Chunk und wird erst beim Export geladen.
+  build: { chunkSizeWarningLimit: 900 },
   server: { port: 3100, strictPort: true },
   test: {
     include: ['tests/**/*.test.ts'],

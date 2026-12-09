@@ -23,6 +23,15 @@ import {
   type ParamDef,
 } from '../app/params';
 import {
+  AUDIO_FORMATS,
+  EXPORT_RATES,
+  PEAK_LEVELS,
+  VARIATION_COUNTS,
+  estimateBytes,
+  exportFileName,
+  formatBytes,
+  type AudioFormat,
+  type ExportSettings,
   channelsUsed,
   getSample,
   waveformPath,
@@ -42,8 +51,8 @@ import {
   type ToneLayer,
 } from '../engine';
 import { ParamSlider, type SliderHandlers } from './ParamSlider';
-import { Button, Checkbox, DropdownButton, Group, Select } from './xp/controls';
-import { AddIcon, CopyIcon, DeleteIcon, InfoIcon, LayerIcon, MoveIcon, OpenIcon, SaveIcon, WarningIcon } from './xp/icons';
+import { Button, Checkbox, DropdownButton, Group, Radio, Select } from './xp/controls';
+import { AddIcon, CopyIcon, DeleteIcon, ExportIcon, InfoIcon, LayerIcon, MoveIcon, OpenIcon, PlayIcon, SaveIcon, WarningIcon } from './xp/icons';
 
 type Edit = (fn: (d: Recipe) => void) => void;
 
@@ -450,25 +459,170 @@ export function LayersTab({
   );
 }
 
-export function ExportTab({ onSave, onOpen }: { onSave: () => void; onOpen: () => void }) {
+const FORMAT_INFO: Record<AudioFormat, { label: string; hint: string }> = {
+  wav: { label: 'WAV', hint: 'Uncompressed – best quality, works in every engine.' },
+  ogg: { label: 'OGG', hint: 'Small files (Vorbis) – good for web games, Godot, Unity.' },
+  mp3: { label: 'MP3', hint: 'Small files that play everywhere.' },
+};
+const RATE_OPTIONS = EXPORT_RATES.map((v) => ({ value: v, label: `${v / 1000} kHz` }));
+const QUALITY_OPTIONS = [
+  { value: 'small', label: 'Small file' },
+  { value: 'standard', label: 'Standard' },
+  { value: 'high', label: 'High quality' },
+] as const;
+const PEAK_OPTIONS = [
+  ...PEAK_LEVELS.map((v) => ({ value: String(v), label: `${v} dB${v === -1 ? ' (recommended)' : ''}` })),
+  { value: 'off', label: 'Off – keep the level' },
+];
+
+export interface ExportActions {
+  change: (patch: Partial<ExportSettings>) => void;
+  run: () => void;
+  playVariation: (index: number) => void;
+  save: () => void;
+  open: () => void;
+}
+
+export function ExportTab({
+  recipe,
+  duration,
+  settings: s,
+  busy,
+  actions,
+}: {
+  recipe: Recipe;
+  duration: number;
+  settings: ExportSettings;
+  /** Fortschritt während des Exports, sonst null. */
+  busy: string | null;
+  actions: ExportActions;
+}) {
+  const pack = s.variations > 1;
+  const ext = s.format;
+  const files = Array.from({ length: s.variations }, (_, i) => exportFileName(recipe.name, ext, i, s.variations));
+  const size = estimateBytes(duration, s) * s.variations;
+  const target = pack ? exportFileName(recipe.name, 'zip') : files[0];
   return (
-    <div className="bw-info">
-      <InfoIcon />
-      <div>
-        <p>
-          <b>Audio export is on its way.</b> WAV, OGG and MP3 files with variations will be available here in a later
-          version.
-        </p>
-        <p>Until then you can save the recipe of this sound and open it again later.</p>
+    <div className="bw-effects bw-export">
+      <Group label="File format">
+        <div className="bw-row" role="radiogroup" aria-label="File format">
+          {AUDIO_FORMATS.map((f) => (
+            <span key={f} data-tip={FORMAT_INFO[f].hint}>
+              <Radio checked={s.format === f} onSelect={() => actions.change({ format: f })}>
+                {FORMAT_INFO[f].label}
+              </Radio>
+            </span>
+          ))}
+        </div>
+        <p className="bw-note">{FORMAT_INFO[s.format].hint}</p>
         <div className="bw-row">
-          <Button onClick={onSave}>
+          {s.format === 'wav' ? (
+            <label className="bw-inline">
+              Bit depth:
+              <Select
+                label="Bit depth"
+                value={s.bits}
+                options={[
+                  { value: 16, label: '16-bit (standard)' },
+                  { value: 24, label: '24-bit' },
+                ]}
+                onChange={(v) => actions.change({ bits: v })}
+              />
+            </label>
+          ) : (
+            <label className="bw-inline">
+              Quality:
+              <Select label="Quality" value={s.quality} options={QUALITY_OPTIONS} onChange={(v) => actions.change({ quality: v })} />
+            </label>
+          )}
+          <label className="bw-inline">
+            Sample rate:
+            <Select label="Sample rate" value={s.rate} options={RATE_OPTIONS} onChange={(v) => actions.change({ rate: v })} />
+          </label>
+          <span className="bw-note">Mono</span>
+        </div>
+        {recipe.loop && s.format === 'mp3' && (
+          <InfoBar>MP3 adds a tiny gap at the start, so this loop won't be seamless. Use WAV or OGG for loops.</InfoBar>
+        )}
+      </Group>
+      <Group label="Level">
+        <label className="bw-inline" data-tip="Makes every exported file equally loud. The loudest point reaches this level.">
+          Normalize to:
+          <Select
+            label="Normalize"
+            value={s.peak === null ? 'off' : String(s.peak)}
+            options={PEAK_OPTIONS}
+            onChange={(v) => actions.change({ peak: v === 'off' ? null : Number(v) })}
+          />
+        </label>
+      </Group>
+      <Group label="Variations">
+        <div className="bw-row">
+          <span id="bw-var-count">How many files:</span>
+          <span className="bw-row" role="radiogroup" aria-labelledby="bw-var-count">
+            {VARIATION_COUNTS.map((n) => (
+              <Radio key={n} checked={s.variations === n} onSelect={() => actions.change({ variations: n })}>
+                {n}
+              </Radio>
+            ))}
+          </span>
+          <label className="bw-inline" data-tip="Variations keep the character of the sound and change it a little, so repeated sounds in a game don't get boring.">
+            Difference:
+            <Select
+              label="Difference between variations"
+              value={s.spread}
+              disabled={!pack}
+              options={[
+                { value: 'subtle', label: 'Subtle' },
+                { value: 'clear', label: 'Clear' },
+              ]}
+              onChange={(v) => actions.change({ spread: v })}
+            />
+          </label>
+        </div>
+        {pack && (
+          <>
+            <ul className="bw-export-files" aria-label="Files in the export">
+              {files.map((f, i) => (
+                <li key={f}>
+                  <Button className="bw-mini" onClick={() => actions.playVariation(i)} aria-label={`Play ${f}`} data-tip="Listen to this variation">
+                    <PlayIcon size={14} />
+                  </Button>
+                  <span>{f}</span>
+                  {i === 0 && <span className="bw-note">this sound</span>}
+                </li>
+              ))}
+            </ul>
+            <Checkbox checked={s.recipe} onChange={(v) => actions.change({ recipe: v })}>
+              Also put the recipe (.blip) into the ZIP file
+            </Checkbox>
+          </>
+        )}
+      </Group>
+      <div className="bw-export-go">
+        <ExportIcon size={32} />
+        <div>
+          <b>{target}</b>
+          <div className="bw-note">
+            {pack ? `ZIP file with ${s.variations} ${s.format.toUpperCase()} files` : s.format.toUpperCase()} · about {formatBytes(size)}
+            {recipe.loop ? ' · seamless loop' : ''}
+          </div>
+        </div>
+        <Button bold isDefault disabled={busy !== null} onClick={actions.run} data-tip="Saves to your downloads folder (Ctrl+E)">
+          {busy ?? 'Export'}
+        </Button>
+      </div>
+      <Group label="Recipe">
+        <div className="bw-row">
+          <span className="bw-note">A recipe keeps every setting, so you can open the sound again and change it.</span>
+          <Button onClick={actions.save}>
             <SaveIcon size={16} /> Save recipe...
           </Button>
-          <Button onClick={onOpen}>
+          <Button onClick={actions.open}>
             <OpenIcon size={16} /> Open recipe...
           </Button>
         </div>
-      </div>
+      </Group>
     </div>
   );
 }

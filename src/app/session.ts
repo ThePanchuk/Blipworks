@@ -2,7 +2,18 @@
  * Hilfen rund um den Store: Rendern mit Zwischenspeicher, Sitzung im Browser merken,
  * Rezept-Dateien (.blip) speichern und öffnen.
  */
-import { normalizeRecipe, parseBlip, render, sampleVersion, serializeBlip, type Recipe, type RenderResult } from '../engine';
+import {
+  normalizeExportSettings,
+  normalizeRecipe,
+  parseBlip,
+  render,
+  safeFileName,
+  sampleVersion,
+  serializeBlip,
+  type ExportSettings,
+  type Recipe,
+  type RenderResult,
+} from '../engine';
 import { storeSample } from './samplebank';
 
 let lastRecipe: Recipe | null = null;
@@ -51,22 +62,21 @@ export function saveSession(s: Session): void {
   }
 }
 
-/** Dateiname ohne Zeichen, die Windows nicht mag. */
-export function safeFileName(name: string): string {
-  return name.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'Untitled';
-}
-
-export function downloadRecipe(r: Recipe): void {
-  // Aufnahmen werden eingebettet, damit die Datei auch woanders vollständig ist
-  const blob = new Blob([serializeBlip(r)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
+/** Bietet Daten als Datei-Download an (im Browser landet sie im Download-Ordner). */
+export function downloadBytes(data: string | Uint8Array, fileName: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([data as BlobPart], { type }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${safeFileName(r.name)}.blip`;
+  a.download = fileName;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function downloadRecipe(r: Recipe): void {
+  // Aufnahmen werden eingebettet, damit die Datei auch woanders vollständig ist
+  downloadBytes(serializeBlip(r), `${safeFileName(r.name)}.blip`, 'application/json');
 }
 
 /** Öffnet den Datei-Dialog; liefert das Rezept oder wirft eine verständliche Meldung. */
@@ -88,4 +98,23 @@ export function pickRecipeFile(): Promise<Recipe | null> {
     };
     input.click();
   });
+}
+
+const EXPORT_KEY = 'blipworks.export.v1';
+
+/** Export-Einstellungen gelten für alle Sounds und bleiben über Neustarts erhalten. */
+export function loadExportSettings(): ExportSettings {
+  try {
+    return normalizeExportSettings(JSON.parse(localStorage.getItem(EXPORT_KEY) ?? 'null'));
+  } catch {
+    return normalizeExportSettings(null);
+  }
+}
+
+export function saveExportSettings(s: ExportSettings): void {
+  try {
+    localStorage.setItem(EXPORT_KEY, JSON.stringify(s));
+  } catch {
+    // nicht schlimm
+  }
 }

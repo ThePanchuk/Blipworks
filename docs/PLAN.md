@@ -34,7 +34,13 @@ Windows-XP-Programms (Entwurf „D · XP Classic“, siehe `docs/design/`).
   | vitest | 5.1.2 | MIT | 〃 |
   | @types/react / @types/react-dom | 19.3.3 / 19.3.0 | MIT | 〃 |
 
-  Sonst keine Laufzeit-Abhängigkeiten: die Engine ist reines TypeScript.
+  | wasm-media-encoders | 0.7.0 | MIT (enthält libvorbis/libogg: BSD, LAME: **LGPL**) | 2026-12-09 per `npm view` |
+
+  Sonst keine Laufzeit-Abhängigkeiten: die Engine ist reines TypeScript. Der Encoder (OGG Vorbis +
+  MP3) wird nur beim Export per `import()` als eigener Chunk geladen (WASM eingebettet, offline).
+  **Lizenzhinweis MP3:** LAME steht unter LGPL (wie bei HumPad, alle JS/WASM-MP3-Encoder beruhen
+  darauf). Als getrennt geladenes, austauschbares Modul ist das unproblematisch; in der
+  Desktop-App (Etappe 9) gehört ein Lizenzhinweis in „About“ bzw. eine Lizenzdatei dazu.
 - **Audio: eigene Engine in reinem TypeScript** (kein Tone.js, auch kein Web-Audio-Knotengraph).
   Die Engine rechnet die Samples selbst (`src/engine/render.ts`); Web Audio ist nur der
   Lautsprecher-Ausgang. Begründung: Soundeffekte sind kurz (eine 2-s-Explosion rendert in ~35 ms),

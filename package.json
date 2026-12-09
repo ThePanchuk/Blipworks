@@ -1,7 +1,7 @@
 {
   "name": "blipworks",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port 3100 --strictPort",
@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "wasm-media-encoders": "0.7.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

@@ -208,3 +208,31 @@ Glas, Regen, Feuer, Motor – was klingt noch künstlich?), dann Etappe 6 (Sampl
 
 Nächster Schritt: Feedback des Nutzers (bitte mit einer eigenen Aufnahme ausprobieren: ziehen,
 schneiden, rückwärts, Schleife, Tune), dann Etappe 7 (Export).
+
+
+## 2026-12-09 – Etappe 7: Export ✅
+
+- **Export-Reiter** (vorher nur Platzhalter) in Gruppen: *File format* (WAV / OGG / MP3 mit
+  Erklärung; WAV 16 oder 24 Bit, OGG/MP3 in drei Qualitätsstufen; 22,05 / 44,1 / 48 kHz; mono),
+  *Level* (Spitzenpegel −0,1 / −1 / −3 / −6 dB oder aus), *Variations* (1/3/5/10 Dateien,
+  Unterschied „Subtle“/„Clear“, Liste der Dateien mit Play-Knopf je Variante, Rezept optional mit
+  in die ZIP), darunter Zielname, Format und geschätzte Größe mit großem „Export“-Knopf.
+  Einstellungen gelten für alle Sounds und bleiben gespeichert.
+- **Export** auch über Toolbar „Export...“, Menü File → Export audio und Strg+E. Ein Sound = eine
+  Datei; mit Varianten = ZIP (`Coin 3_01.wav` … + `Coin 3.blip`). Im Browser landet die Datei im
+  Download-Ordner; nativer Speichern-Dialog kommt mit der Desktop-App (Etappe 9).
+- **Engine** (`src/engine/export.ts`): Rendern in Export-Rate mit eigenem Pegel, WAV 16/24 Bit,
+  Varianten (erste = Original, übrige per Mutate, wiederholbar), Windows-taugliche Dateinamen,
+  Größenschätzung, kleiner ZIP-Schreiber (ohne Kompression, CRC-32).
+- **OGG/MP3** (`src/app/encoders.ts`): `wasm-media-encoders` (Vorbis + LAME als WASM), wird erst
+  beim ersten OGG/MP3-Export geladen (eigener Chunk). Lizenzen in `docs/PLAN.md`.
+  Hinweis im Reiter: MP3 hat am Anfang eine kurze Lücke → Schleifen besser als WAV/OGG.
+- **200 Tests** grün (neu: Einstellungen, Pegel/aus, Abtastrate, WAV-Kopf 16/24 Bit, Varianten
+  wiederholbar und verschieden, Dateinamen, ZIP-Aufbau und CRC, OGG-Seiten, MP3-Rahmen und
+  Qualität, Export mit Fortschritt), Typprüfung und Build sauber.
+  Im Browser geprüft: alle Formate/Qualitäten exportiert und vom Browser wieder dekodiert
+  (OGG/WAV exakt so lang wie der Sound, MP3 ~50 ms länger), ZIP mit 5 MP3s + Rezept in 0,4 s,
+  Größenschätzung nah an echten Dateien, Variante abspielen, MP3-Schleifen-Hinweis.
+
+Nächster Schritt: Feedback des Nutzers (bitte exportieren und die Dateien in einem Spiel/Player
+öffnen), dann Etappe 8 (Bibliothek + Projekte).

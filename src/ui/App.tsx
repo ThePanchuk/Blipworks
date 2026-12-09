@@ -10,8 +10,10 @@ import {
   MAX_LAYERS,
   MAX_SAMPLE_SECONDS,
   parseRecipe,
+  render,
   sampleVersion,
   serializeRecipe,
+  variationRecipes,
   variantLabel,
   waveformPath,
   type Category,
@@ -21,10 +23,11 @@ import {
 } from '../engine';
 import type { ParamDef } from '../app/params';
 import { importAudioFile, isAudioFile, pickAudioFile } from '../app/samplebank';
-import { downloadRecipe, pickRecipeFile, renderCached } from '../app/session';
+import { exportSound } from '../app/encoders';
+import { downloadBytes, downloadRecipe, loadExportSettings, pickRecipeFile, renderCached, saveExportSettings } from '../app/session';
 import type { SoundStore, TabId } from '../app/store';
 import { playSamples, stopPlayback } from '../audio/player';
-import { BasicsTab, EffectsTab, ExportTab, LayersTab, WaveDisplay, type LayerActions } from './panels';
+import { BasicsTab, EffectsTab, ExportTab, LayersTab, WaveDisplay, type ExportActions, type LayerActions } from './panels';
 import type { SliderHandlers } from './ParamSlider';
 import { Balloon, Button, Checkbox, Group, Radio, Tabs, TaskPanel, ToolButton, ToolSeparator } from './xp/controls';
 import { AppIcon, CategoryIcon, LayerIcon, DiceIcon, ExportIcon, InfoIcon, NewIcon, OpenIcon, PlayIcon, SaveIcon, StopIcon, UndoIcon, WandIcon, WarningIcon } from './xp/icons';
@@ -57,6 +60,7 @@ const SHORTCUTS: readonly [string, string][] = [
   ['Ctrl+Z / Ctrl+Y', 'Undo / Redo'],
   ['Ctrl+N', 'New sound from the category preset'],
   ['Ctrl+O / Ctrl+S', 'Open / save a recipe'],
+  ['Ctrl+E', 'Export audio (WAV, OGG or MP3)'],
   ['F2', 'Rename the sound'],
   ['F1', 'Show this list'],
   ['Alt+letter', 'Open a menu (File, Edit, View, Sound, Tools, Help)'],
@@ -91,6 +95,8 @@ export function App({ store }: { store: SoundStore }) {
   const [balloon, setBalloon] = useState<{ title: string; text: string } | null>(null);
   const [play, setPlay] = useState({ id: 0, on: false });
   const [dragging, setDragging] = useState(false);
+  const [exportSettings, setExportSettings] = useState(loadExportSettings);
+  const [exportBusy, setExportBusy] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const balloonTimer = useRef(0);
 
@@ -131,6 +137,26 @@ export function App({ store }: { store: SoundStore }) {
   const newSound = useCallback(() => run(() => store.newSound()), [run, store]);
   const undo = useCallback(() => run(() => store.undo()), [run, store]);
   const redo = useCallback(() => run(() => store.redo()), [run, store]);
+
+  const doExport = useCallback(async () => {
+    if (exportBusy !== null) return;
+    const recipe = store.getState().recipe;
+    setExportBusy('Exporting...');
+    try {
+      const file = await exportSound(recipe, exportSettings, (done, total) => {
+        const text = total > 1 ? `Exporting ${Math.min(done + 1, total)} of ${total}...` : 'Exporting...';
+        setExportBusy(total > 1 ? `${Math.min(done + 1, total)} / ${total}` : 'Exporting...');
+        setHint(text);
+      });
+      downloadBytes(file.data, file.name, file.type);
+      say(`“${file.name}” was saved to your downloads.`, 'Export finished');
+    } catch (e) {
+      say(e instanceof Error ? e.message : String(e), 'Export failed');
+    } finally {
+      setExportBusy(null);
+      setHint('');
+    }
+  }, [exportBusy, exportSettings, store, say]);
 
   const save = useCallback(() => {
     downloadRecipe(store.getState().recipe);
@@ -231,6 +257,28 @@ export function App({ store }: { store: SoundStore }) {
     [run, store, pickSample],
   );
 
+  const exportActions: ExportActions = useMemo(
+    () => ({
+      change: (patch) =>
+        setExportSettings((s) => {
+          const next = { ...s, ...patch };
+          saveExportSettings(next);
+          return next;
+        }),
+      run: () => void doExport(),
+      playVariation: (i) => {
+        const s = exportSettings;
+        const v = variationRecipes(store.getState().recipe, s.variations, s.spread)[i];
+        if (!v) return;
+        const res = i === 0 ? renderCached(v) : render(v);
+        playSamples(res.samples, res.sampleRate, false);
+      },
+      save,
+      open: () => void open(),
+    }),
+    [doExport, exportSettings, store, save, open],
+  );
+
   // Tastenkürzel
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -246,6 +294,7 @@ export function App({ store }: { store: SoundStore }) {
           n: newSound,
           o: () => void open(),
           s: save,
+          e: () => void doExport(),
         };
         if (map[lower]) {
           e.preventDefault();
@@ -282,7 +331,7 @@ export function App({ store }: { store: SoundStore }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [dialog, undo, redo, newSound, open, save, rename, doStop, doPlay, gen, mut, pick]);
+  }, [dialog, undo, redo, newSound, open, save, doExport, rename, doStop, doPlay, gen, mut, pick]);
 
   const menus: MenuDef[] = [
     {
@@ -292,7 +341,8 @@ export function App({ store }: { store: SoundStore }) {
         { label: '&Open recipe...', shortcut: 'Ctrl+O', hint: 'Open a saved .blip recipe.', onSelect: () => void open() },
         { label: '&Save recipe...', shortcut: 'Ctrl+S', hint: 'Save this sound as a .blip recipe.', onSelect: save },
         { separator: true },
-        { label: '&Export audio...', disabled: true, hint: 'WAV, OGG and MP3 export comes in a later version.', onSelect: () => {} },
+        { label: '&Export audio', shortcut: 'Ctrl+E', disabled: exportBusy !== null, hint: 'Save the sound as WAV, OGG or MP3 with the settings of the Export tab.', onSelect: () => void doExport() },
+        { label: 'Export se&ttings...', hint: 'Choose format, level and variations.', onSelect: () => store.setTab('export') },
         { separator: true },
         { label: 'E&xit', disabled: true, hint: 'Closes the desktop app.', onSelect: () => {} },
       ],
@@ -419,7 +469,14 @@ export function App({ store }: { store: SoundStore }) {
           <ToolButton icon={<OpenIcon />} label="Open recipe" showLabel={false} data-tip="Open recipe (Ctrl+O)" onClick={() => void open()} {...toolHint('Open a saved .blip recipe.')} />
           <ToolButton icon={<SaveIcon />} label="Save recipe" showLabel={false} data-tip="Save recipe (Ctrl+S)" onClick={save} {...toolHint('Save this sound as a .blip recipe.')} />
           <ToolSeparator />
-          <ToolButton icon={<ExportIcon />} label="Export..." disabled data-tip="Export comes in a later version" {...toolHint('WAV, OGG and MP3 export comes in a later version.')} />
+          <ToolButton
+            icon={<ExportIcon />}
+            label="Export..."
+            disabled={exportBusy !== null}
+            onClick={() => void doExport()}
+            data-tip="Export as WAV, OGG or MP3 (Ctrl+E)"
+            {...toolHint('Save the sound as an audio file with the settings of the Export tab.')}
+          />
         </div>
 
         <div className="bw-body">
@@ -521,7 +578,9 @@ export function App({ store }: { store: SoundStore }) {
                 {state.tab === 'basics' && <BasicsTab recipe={r} h={sliders} onLoop={setLoop} />}
                 {state.tab === 'layers' && <LayersTab recipe={r} selected={store.selectedLayer} h={sliders} edit={editNow} actions={layerActions} />}
                 {state.tab === 'effects' && <EffectsTab recipe={r} h={sliders} edit={editNow} onLimits={setLimits} />}
-                {state.tab === 'export' && <ExportTab onSave={save} onOpen={() => void open()} />}
+                {state.tab === 'export' && (
+                  <ExportTab recipe={r} duration={result.duration} settings={exportSettings} busy={exportBusy} actions={exportActions} />
+                )}
               </section>
             </div>
           </main>

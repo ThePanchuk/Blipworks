@@ -8,3 +8,4 @@ export * from './scatter';
 export * from './samples';
 export * from './blip';
 export * from './sampler';
+export * from './export';
