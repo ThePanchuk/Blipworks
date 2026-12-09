@@ -40,6 +40,39 @@
   margin: -2px -4px;
 }
 
+/* Varianten einer Kategorie: eingerückt wie Unterordner im Explorer, mit gepunkteter Baumlinie */
+.bw-cat-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.bw-variants {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 1px 0 3px 13px;
+  padding-left: 10px;
+  border-left: 1px dotted #7f9db9;
+}
+.xp-listitem.is-sub {
+  padding: 2px 6px;
+}
+.xp-listitem.is-sub[aria-pressed='true'] {
+  background: #dbe6fb;
+  border-color: #7da2ce;
+  color: #000;
+  font-weight: bold;
+}
+.xp-listitem.is-sub[aria-pressed='true']:focus-visible {
+  outline-color: #000;
+}
+
+/* Schleife im Basics-Reiter */
+.bw-loop {
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
 /* Kategorien mit Symbol */
 .bw-cat {
   display: inline-flex;

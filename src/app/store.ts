@@ -95,19 +95,35 @@ export class SoundStore {
     this.fresh(presetRecipe(category, this.state.recipe.mode));
   }
 
-  setMode(mode: Mode): void {
-    if (mode === this.state.recipe.mode) return;
-    this.fresh(presetRecipe(this.state.recipe.category, mode));
+  /** Andere Variante der Kategorie (z. B. Untergrund bei Schritten): neues Grundrezept. */
+  pickVariant(variant: string): void {
+    const { category, mode } = this.state.recipe;
+    if (variant === this.state.recipe.variant) return;
+    this.fresh(presetRecipe(category, mode, 1, variant));
   }
 
-  /** Grundrezept der aktuellen Kategorie, ohne Zufall. */
+  setMode(mode: Mode): void {
+    const { category, variant } = this.state.recipe;
+    if (mode === this.state.recipe.mode) return;
+    this.fresh(presetRecipe(category, mode, 1, variant));
+  }
+
+  /** Grundrezept der aktuellen Kategorie (und Variante), ohne Zufall. */
   newSound(): void {
-    this.fresh(presetRecipe(this.state.recipe.category, this.state.recipe.mode));
+    const { category, mode, variant } = this.state.recipe;
+    this.fresh(presetRecipe(category, mode, 1, variant));
   }
 
   generate(): void {
-    const { category, mode } = this.state.recipe;
-    this.fresh(generate(category, mode, this.seeds()));
+    const { category, mode, variant } = this.state.recipe;
+    this.fresh(generate(category, mode, this.seeds(), variant));
+  }
+
+  /** Nahtlose Schleife an/aus (rückgängig machbar). */
+  setLoop(on: boolean): void {
+    this.edit((d) => {
+      d.loop = on;
+    });
   }
 
   mutate(): void {

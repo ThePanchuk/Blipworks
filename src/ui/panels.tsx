@@ -5,7 +5,10 @@ import {
   DUTY_OPTIONS,
   FILTER_OPTIONS,
   FILTER_PARAMS,
+  GRAIN_OPTIONS,
   GRIT_PARAMS,
+  MOTION_OPTIONS,
+  MOTION_PARAMS,
   setFilterType,
   SPACE_PARAMS,
   LAYER_KIND_HINT,
@@ -32,6 +35,7 @@ import {
   type ModalLayer,
   type NoiseLayer,
   type Recipe,
+  type ScatterLayer,
   type ToneLayer,
 } from '../engine';
 import { ParamSlider, type SliderHandlers } from './ParamSlider';
@@ -50,8 +54,24 @@ function ParamGrid({ defs, recipe, h }: { defs: readonly ParamDef[]; recipe: Rec
   );
 }
 
-export function BasicsTab({ recipe, h }: { recipe: Recipe; h: SliderHandlers }) {
-  return <ParamGrid defs={BASIC_PARAMS} recipe={recipe} h={h} />;
+export function BasicsTab({ recipe, h, onLoop }: { recipe: Recipe; h: SliderHandlers; onLoop: (on: boolean) => void }) {
+  return (
+    <div className="bw-basics">
+      <div className="bw-row bw-loop">
+        <span data-tip="The end flows straight back into the start, so the sound can repeat forever without a gap.">
+          <Checkbox checked={recipe.loop} onChange={onLoop}>
+            Seamless loop
+          </Checkbox>
+        </span>
+        <span className="bw-note">
+          {recipe.loop
+            ? 'Plays again and again at a steady level – press Stop or Esc to end it.'
+            : 'For wind, rain, fire, engines and other sounds that keep going.'}
+        </span>
+      </div>
+      <ParamGrid defs={BASIC_PARAMS} recipe={recipe} h={h} />
+    </div>
+  );
 }
 
 /** Gelbe Hinweisleiste wie die Informationsleiste in XP-Programmen. */
@@ -81,7 +101,7 @@ export function EffectsTab({
     <div className="bw-effects">
       {limits && (
         <InfoBar action={<Button onClick={() => onLimits(false)}>Turn limits off</Button>}>
-          Console limits are on: an 8-bit sound chip has no filter, drive or room. Bitcrush, sample rate and echo still work.
+          Console limits are on: an 8-bit sound chip has no filter, drive, room or movement. Bitcrush, sample rate and echo still work.
         </InfoBar>
       )}
       <Group label="Filter">
@@ -103,6 +123,19 @@ export function EffectsTab({
       <Group label="Echo and room">
         <ParamGrid defs={SPACE_PARAMS} recipe={recipe} h={h} />
       </Group>
+      <Group label="Movement">
+        <label className="bw-inline bw-filter-type">
+          Shape:
+          <Select
+            label="Movement shape"
+            value={recipe.motion.shape}
+            options={MOTION_OPTIONS}
+            disabled={limits}
+            onChange={(v) => edit((d) => void (d.motion.shape = v))}
+          />
+        </label>
+        <ParamGrid defs={MOTION_PARAMS} recipe={recipe} h={h} />
+      </Group>
     </div>
   );
 }
@@ -120,6 +153,7 @@ export interface LayerActions {
 const WAVE_LABEL = Object.fromEntries(WAVE_OPTIONS.map((o) => [o.value, o.label])) as Record<string, string>;
 const NOISE_LABEL = Object.fromEntries(NOISE_OPTIONS.map((o) => [o.value, o.label])) as Record<string, string>;
 const MATERIAL_LABEL = Object.fromEntries(MATERIAL_OPTIONS.map((o) => [o.value, o.label])) as Record<string, string>;
+const GRAIN_LABEL: Record<ScatterLayer['grain'], string> = { tick: 'Ticks', drop: 'Drops', ping: 'Pings' };
 
 function layerSummary(l: Layer): string {
   switch (l.kind) {
@@ -131,6 +165,8 @@ function layerSummary(l: Layer): string {
       return `${WAVE_LABEL[l.wave]} ${l.ratio.toFixed(2)}:1`;
     case 'modal':
       return MATERIAL_LABEL[l.material];
+    case 'scatter':
+      return `${GRAIN_LABEL[l.grain]} ${l.density < 10 ? l.density.toFixed(1) : Math.round(l.density)}/s`;
   }
 }
 
@@ -298,6 +334,17 @@ export function LayersTab({
                   <Select label={`${name} wave`} value={l.wave} options={WAVE_OPTIONS} onChange={(v) => setOn((d) => void ((d as FmLayer).wave = v))} />
                 </label>
               )}
+              {l.kind === 'scatter' && (
+                <label className="bw-inline">
+                  Sound:
+                  <Select
+                    label={`${name} sound`}
+                    value={l.grain}
+                    options={GRAIN_OPTIONS}
+                    onChange={(v) => setOn((d) => void ((d as ScatterLayer).grain = v))}
+                  />
+                </label>
+              )}
               {l.kind === 'modal' && (
                 <label className="bw-inline">
                   Material:
@@ -336,7 +383,9 @@ export function LayersTab({
             {l.env ? (
               <ParamGrid defs={layerEnvParams(i)} recipe={recipe} h={h} />
             ) : (
-              <p className="bw-note">Follows the main length, attack and hold from the Basics tab.</p>
+              <p className="bw-note">
+                {recipe.loop ? 'Plays steadily through the whole loop.' : 'Follows the main length, attack and hold from the Basics tab.'}
+              </p>
             )}
           </Group>
         </div>
@@ -375,8 +424,10 @@ export function WaveDisplay({
   playing,
   onPlay,
   onPlayEnd,
+  loop,
   children,
 }: {
+  loop?: boolean;
   path: string;
   duration: number;
   playId: number;
@@ -397,7 +448,7 @@ export function WaveDisplay({
           <line x1="0" y1="75" x2="600" y2="75" stroke="#0B3B0B" vectorEffect="non-scaling-stroke" />
           <path d={path} fill="#3CFF3C" />
         </svg>
-        {playing && <span key={playId} className="bw-playhead" style={{ animationDuration: `${duration}s` }} onAnimationEnd={onPlayEnd} />}
+        {playing && <span key={playId} className="bw-playhead" style={{ animationDuration: `${duration}s`, animationIterationCount: loop ? 'infinite' : 1 }} onAnimationEnd={onPlayEnd} />}
       </button>
       <span className="bw-display-time is-left">0.00 s</span>
       <span className="bw-display-time is-right">{duration.toFixed(2)} s</span>

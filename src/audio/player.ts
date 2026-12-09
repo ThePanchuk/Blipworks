@@ -5,7 +5,8 @@
 let ctx: AudioContext | null = null;
 let current: AudioBufferSourceNode | null = null;
 
-export function playSamples(samples: Float32Array, sampleRate: number): void {
+/** loop = true: endlos wiederholen (nahtlose Schleifen), bis stopPlayback kommt. */
+export function playSamples(samples: Float32Array, sampleRate: number, loop = false): void {
   const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!C) return;
   ctx ??= new C();
@@ -15,6 +16,7 @@ export function playSamples(samples: Float32Array, sampleRate: number): void {
   buf.copyToChannel(new Float32Array(samples), 0);
   const src = ctx.createBufferSource();
   src.buffer = buf;
+  src.loop = loop;
   src.connect(ctx.destination);
   src.onended = () => {
     if (current === src) current = null;

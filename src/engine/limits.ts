@@ -3,9 +3,10 @@
  *
  * - höchstens 4 Kanäle gleichzeitig (weitere Ebenen schweigen),
  * - nur Rechteck (Tastgrad 12,5/25/50 %), Dreieck und Schieberegister-Rauschen;
- *   Sinus klingt als Dreieck, Sägezahn als Rechteck, FM und Modal schweigen,
+ *   Sinus klingt als Dreieck, Sägezahn als Rechteck, FM, Modal und Streu-Ebenen schweigen,
  * - Lautstärke in 16 Stufen, Tonhöhe und Lautstärke ändern sich nur 60-mal pro Sekunde,
- * - kein Filter, keine Sättigung, kein Hall (Echo, Bitcrush und Abtastrate bleiben erlaubt –
+ * - kein Filter (auch nicht je Rauschebene), keine Sättigung, kein Hall, keine Bewegung
+ *   (Echo, Bitcrush und Abtastrate bleiben erlaubt –
  *   Spiele haben Echos früher mit Wiederholungen nachgebaut).
  *
  * Hier steht auch, welche Ebenen tatsächlich klingen, und damit die Länge des Sounds.
@@ -59,11 +60,9 @@ export function layerStatus(r: Recipe): Map<string, LayerStatus> {
       out.set(l.id, { plays: true, note: null });
       continue;
     }
-    if (l.kind === 'fm' || l.kind === 'modal') {
-      out.set(l.id, {
-        plays: false,
-        note: `An 8-bit sound chip can't do ${l.kind === 'fm' ? 'FM' : 'struck objects'} – silent with console limits.`,
-      });
+    if (l.kind === 'fm' || l.kind === 'modal' || l.kind === 'scatter') {
+      const what = l.kind === 'fm' ? 'FM' : l.kind === 'modal' ? 'struck objects' : 'scatter many small sounds';
+      out.set(l.id, { plays: false, note: `An 8-bit sound chip can't do ${what} – silent with console limits.` });
       continue;
     }
     if (channels >= CONSOLE.channels) {
@@ -79,6 +78,8 @@ export function layerStatus(r: Recipe): Map<string, LayerStatus> {
         note = `Pulse width rounded to ${consoleDuty(l.duty) * 100}% with console limits.`;
     } else if (l.color !== 'lfsr') {
       note = 'Plays as 8-bit noise with console limits.';
+    } else if (l.lowpass < 20000 || l.highpass > 20) {
+      note = 'The chip has no filter – low-pass and high-pass are off with console limits.';
     }
     out.set(l.id, { plays: true, note });
   }
@@ -96,8 +97,12 @@ export function channelsUsed(r: Recipe): number {
   return consoleLimits(r) ? playingLayers(r).length : 0;
 }
 
-/** Länge des Klangs ohne Hallfahne: bis die letzte klingende Ebene verklungen ist. */
+/**
+ * Länge des Klangs ohne Hallfahne: bis die letzte klingende Ebene verklungen ist.
+ * Eine Schleife ist immer genau `length` lang (Hall und Echo laufen in den Anfang hinein).
+ */
 export function soundLength(r: Recipe): number {
+  if (r.loop) return r.length;
   let end = 0;
   for (const l of playingLayers(r)) {
     const e = layerEnvelope(r, l);

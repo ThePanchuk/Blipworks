@@ -145,4 +145,38 @@ Nutzerwunsch: **auch die Symbole im XP-Stil, allgemein alles an Windows XP orien
 Feedback: Die Konsolen-Grenzen bleiben bei neuen Retro-Sounds standardmäßig an
 (Nutzerentscheidung, 09.12.2026).
 
-Nächster Schritt: Etappe 5 (mehr Kategorien, Mehr-Ebenen-Vorlagen), sobald der Nutzer sie freigibt.
+## Etappe 5 – Mehr Kategorien, realistischer (2026-12-09) ✔
+
+- **Rezept v4** (`normalizeRecipe` wandelt v1–v3 um, alte Sounds klingen gleich): Streu-Ebene,
+  Tief-/Hochpass je Rauschebene, Bewegung (`motion`), nahtlose Schleife (`loop`), Variante.
+- **9 neue Kategorien** unter „World sounds“ in der Aufgabenleiste (Spiele-Sounds jetzt unter
+  „Game sounds“): Footsteps (Concrete, Wood, Gravel, Grass, Metal, Snow), Door (Knock, Slam,
+  Creak), Gunshot, Glass (Break, Clink), Water (Bubbles, Splash, Stream), Wind, Rain, Fire, Engine.
+  Varianten stehen eingerückt unter der gewählten Kategorie (wie Unterordner im Explorer);
+  Generate und Retro/Realistic behalten die Variante. Je Kategorie ein eigenes XP-Symbol.
+- **Mehrschichtige Vorlagen** (`src/engine/world.ts`, Baukasten `kit.ts`): Knall + Körper +
+  Nachklang, z. B. Explosion = heller Knall, fallende Druckwelle, Grollen, Trümmer; Einschlag
+  (Hit) = Körper, Klatsch, Fell. Retro-Fassungen bleiben in den Konsolen-Grenzen (≤ 4 Kanäle,
+  Bewegung über Vibrato + „Follows pitch“).
+- **Streu-Ebene „Scatter“** (`scatter.ts`): viele kurze Ereignisse – Ticks (Regen, Knistern,
+  Kies), Drops (Blasen, steigender Ton), Pings (Scherben); Dichte am Anfang/Ende, Länge,
+  Tonhöhenstreuung, Rhythmus (zufällig ↔ gleichmäßig für Knarren und Auspuff). Eigener Zufall
+  je Ebene; schweigt unter Konsolen-Grenzen.
+- **Nahtlose Schleifen** („Seamless loop“ im Basics-Reiter; Wind, Regen, Feuer, Motor, Bach,
+  Blubbern): gleichmäßige Ebenen werden über die Naht überblendet (Überblendung passt sich an:
+  gleicher Ton linear, Rauschen mit gleicher Leistung), gleichmäßige Töne/Vibrato/Takt auf ganze
+  Durchgänge gerundet, Hall und Echo laufen aus dem vorigen Durchgang in den Anfang. Abspielen
+  wiederholt endlos bis Stop/Esc, Abspielmarke läuft mit.
+- **Effects → Movement**: zufällige Böen oder gleichmäßige Welle; Speed, Swell (Lautstärke),
+  Filter move (Oktaven).
+- **Basics bei mehrschichtigen Sounds**: Pitch verschiebt auch Ebenen mit eigener Tonhöhe,
+  Length dehnt eigene Hüllkurven und die Ringzeit mit.
+- **169 Tests** grün (neu u. a.: jede Variante klingt und unterscheidet sich, Retro-Geräusche
+  ohne stumme Ebenen, keine Sprünge an Schleifennähten, Lautstärke an der Naht, Hall in den
+  Anfang, Takt geht genau auf, Dichte, Filter je Rauschebene, Böen, Grenzen schalten Neues ab,
+  Migration v3 → v4, Store), Typprüfung und Build sauber. Längste Vorlage rendert in ~110 ms.
+  Im Browser geprüft: Kategorien und Varianten, Schleife mit Abspielmarke, Movement, Scatter-
+  Ebene im Layers-Reiter, Symbolseite.
+
+Nächster Schritt: Feedback des Nutzers (bitte vor allem anhören: Schritte auf allen Böden, Tür,
+Glas, Regen, Feuer, Motor – was klingt noch künstlich?), dann Etappe 6 (Sample-Import).

@@ -26,10 +26,12 @@ Mit `?test` hängt die Seite `window.__bw = { store, renderCached }` an.
 
 ## Aufbau
 
-- `src/engine/` – reines TypeScript, ohne DOM: `recipe.ts` (Rezept v3, `normalizeRecipe` wandelt ältere um), `limits.ts` (Konsolen-Grenzen,
+- `src/engine/` – reines TypeScript, ohne DOM: `recipe.ts` (Rezept v4, `normalizeRecipe` wandelt ältere um), `limits.ts` (Konsolen-Grenzen,
   welche Ebenen klingen, `soundLength`),
-  `rng.ts` (Seed-Zufall), `presets.ts` (Kategorien, `generate`, `mutate`), `dsp.ts` (Oszillatoren,
-  Filter, Rauschen, Hall), `render.ts` (Rezept → Samples), `analysis.ts` (Pegel, Wellenform).
+  `rng.ts` (Seed-Zufall), `presets.ts` (Kategorien mit Gruppen/Varianten, `generate`, `mutate`),
+  `kit.ts` + `world.ts` (Baukasten und mehrschichtige Grundrezepte der Geräusch-Kategorien),
+  `scatter.ts` (Streu-Ebene), `dsp.ts` (Oszillatoren, Filter, Rauschen, Hall),
+  `render.ts` (Rezept → Samples, Schleifen, Bewegung), `analysis.ts` (Pegel, Wellenform).
 - `src/app/` – `store.ts` (Zustand, Rückgängig), `params.ts` (Regler ↔ Rezept), `session.ts`
   (Render-Zwischenspeicher, Sitzung merken, .blip speichern/öffnen).
 - `src/audio/player.ts` – spielt fertige Samples ab.

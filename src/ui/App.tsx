@@ -1,6 +1,21 @@
 /** Hauptfenster von Blipworks im XP-Stil. */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
-import { CATEGORIES, categoryLabel, channelsUsed, CONSOLE, consoleLimits, parseRecipe, serializeRecipe, waveformPath, type CategoryId, type Mode, type Recipe } from '../engine';
+import {
+  CATEGORIES,
+  categoryLabel,
+  categoryOf,
+  channelsUsed,
+  CONSOLE,
+  consoleLimits,
+  parseRecipe,
+  serializeRecipe,
+  variantLabel,
+  waveformPath,
+  type Category,
+  type CategoryId,
+  type Mode,
+  type Recipe,
+} from '../engine';
 import type { ParamDef } from '../app/params';
 import { downloadRecipe, pickRecipeFile, renderCached } from '../app/session';
 import type { SoundStore, TabId } from '../app/store';
@@ -63,7 +78,7 @@ export function App({ store }: { store: SoundStore }) {
   const [autoPlay, setAutoPlay] = useState(true);
   const [showTasks, setShowTasks] = useState(true);
   const [showStatus, setShowStatus] = useState(true);
-  const [panels, setPanels] = useState({ tasks: true, library: true, details: true });
+  const [panels, setPanels] = useState({ tasks: true, library: true, world: true, details: true });
   const [maximized, setMaximized] = useState(false);
   const [hint, setHint] = useState('');
   const [dialog, setDialog] = useState<DialogId>(null);
@@ -80,7 +95,7 @@ export function App({ store }: { store: SoundStore }) {
 
   const doPlay = useCallback(() => {
     const res = renderCached(store.getState().recipe);
-    playSamples(res.samples, res.sampleRate);
+    playSamples(res.samples, res.sampleRate, res.loop);
     setPlay((p) => ({ id: p.id + 1, on: true }));
   }, [store]);
 
@@ -99,6 +114,8 @@ export function App({ store }: { store: SoundStore }) {
   );
 
   const pick = useCallback((c: CategoryId) => run(() => store.pickCategory(c)), [run, store]);
+  const pickVariant = useCallback((v: string) => run(() => store.pickVariant(v)), [run, store]);
+  const setLoop = useCallback((on: boolean) => run(() => store.setLoop(on)), [run, store]);
   const setMode = useCallback((m: Mode) => run(() => store.setMode(m)), [run, store]);
   const setLimits = useCallback((on: boolean) => run(() => store.setLimits(on)), [run, store]);
   const limits = consoleLimits(r);
@@ -271,7 +288,7 @@ export function App({ store }: { store: SoundStore }) {
         { separator: true },
         ...CATEGORIES.map((c, i) => ({
           label: c.label,
-          shortcut: String(i + 1),
+          shortcut: i < 8 ? String(i + 1) : undefined,
           check: 'radio' as const,
           checked: r.category === c.id,
           hint: c.hint,
@@ -300,15 +317,6 @@ export function App({ store }: { store: SoundStore }) {
       ],
     },
   ];
-
-  const onLibraryKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button'));
-    const i = items.indexOf(document.activeElement as HTMLButtonElement);
-    if (i < 0) return;
-    e.preventDefault();
-    items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
-  };
 
   const dur = result.duration;
   const toolHint = (text: string) => ({ onPointerEnter: () => setHint(text), onPointerLeave: () => setHint(''), onFocus: () => setHint(text), onBlur: () => setHint('') });
@@ -360,38 +368,25 @@ export function App({ store }: { store: SoundStore }) {
                   <SaveIcon size={16} /> Save recipe
                 </button>
               </TaskPanel>
-              <TaskPanel title="Sound library" open={panels.library} onToggle={() => setPanels((p) => ({ ...p, library: !p.library }))}>
-                <div className="bw-library" role="group" aria-label="Sound categories" onKeyDown={onLibraryKey}>
-                  {CATEGORIES.map((c, i) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className="xp-listitem"
-                      aria-pressed={r.category === c.id}
-                      aria-label={c.label}
-                      aria-describedby={`cat-hint-${c.id}`}
-                      data-tip={`${c.label} – ${c.hint} (key ${i + 1})`}
-                      onClick={() => pick(c.id)}
-                    >
-                      <span className="bw-cat">
-                        <CategoryIcon id={c.id} />
-                        {c.label}
-                      </span>
-                      <span className="sub" id={`cat-hint-${c.id}`}>
-                        {c.hint}
-                      </span>
-                    </button>
-                  ))}
-                </div>
+              <TaskPanel title="Game sounds" open={panels.library} onToggle={() => setPanels((p) => ({ ...p, library: !p.library }))}>
+                <CategoryList cats={CATEGORIES.filter((c) => c.group === 'arcade')} recipe={r} onPick={pick} onVariant={pickVariant} label="Game sound categories" />
+              </TaskPanel>
+              <TaskPanel title="World sounds" open={panels.world} onToggle={() => setPanels((p) => ({ ...p, world: !p.world }))}>
+                <CategoryList cats={CATEGORIES.filter((c) => c.group === 'world')} recipe={r} onPick={pick} onVariant={pickVariant} label="World sound categories" />
               </TaskPanel>
               <TaskPanel title="Details" open={panels.details} onToggle={() => setPanels((p) => ({ ...p, details: !p.details }))}>
                 <div className="bw-details-head">
                   <CategoryIcon id={r.category} size={32} />
                   <NameField key={r.name} inputRef={nameRef} name={r.name} onRename={(n) => store.rename(n)} />
                 </div>
-                <span>Category: {categoryLabel(r.category)}</span>
+                <span>
+                  Category: {categoryLabel(r.category)}
+                  {r.variant && ` – ${variantLabel(r.category, r.variant)}`}
+                </span>
                 <span>Style: {MODE_NAME[r.mode]}</span>
-                <span>Length: {dur.toFixed(2)} s</span>
+                <span>
+                  Length: {dur.toFixed(2)} s{r.loop && ' (loop)'}
+                </span>
                 <span>
                   Layers: {r.layers.length} · Seed: {r.seed}
                 </span>
@@ -431,6 +426,7 @@ export function App({ store }: { store: SoundStore }) {
                 playing={play.on}
                 onPlay={doPlay}
                 onPlayEnd={() => setPlay((p) => ({ ...p, on: false }))}
+                loop={r.loop}
               />
               <div className="bw-row bw-preview-buttons">
                 <Button bold isDefault onClick={doPlay}>
@@ -451,7 +447,7 @@ export function App({ store }: { store: SoundStore }) {
             <div className="bw-tabs">
               <Tabs tabs={TABS} active={state.tab} onChange={(t) => store.setTab(t)} label="Sound settings" idBase="bw" />
               <section className="xp-tabpanel" role="tabpanel" id="bw-panel" aria-labelledby={`bw-tab-${state.tab}`}>
-                {state.tab === 'basics' && <BasicsTab recipe={r} h={sliders} />}
+                {state.tab === 'basics' && <BasicsTab recipe={r} h={sliders} onLoop={setLoop} />}
                 {state.tab === 'layers' && <LayersTab recipe={r} selected={store.selectedLayer} h={sliders} edit={editNow} actions={layerActions} />}
                 {state.tab === 'effects' && <EffectsTab recipe={r} h={sliders} edit={editNow} onLimits={setLimits} />}
                 {state.tab === 'export' && <ExportTab onSave={save} onOpen={() => void open()} />}
@@ -466,7 +462,7 @@ export function App({ store }: { store: SoundStore }) {
               {hint || 'Ready'}
             </span>
             <span style={{ width: 170 }}>
-              {categoryLabel(r.category)} · {dur.toFixed(2)} s
+              {categoryLabel(r.category)} · {dur.toFixed(2)} s{r.loop && ' · loop'}
             </span>
             <span style={{ width: 110 }}>{MODE_NAME[r.mode]}</span>
             <i className="xp-sizegrip" aria-hidden="true" />
@@ -500,6 +496,80 @@ export function App({ store }: { store: SoundStore }) {
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** Pfeiltasten wandern durch die Einträge einer Kategorienliste. */
+function onListKey(e: ReactKeyboardEvent<HTMLDivElement>) {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button'));
+  const i = items.indexOf(document.activeElement as HTMLButtonElement);
+  if (i < 0) return;
+  e.preventDefault();
+  items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+}
+
+/**
+ * Kategorien in der Aufgabenleiste. Hat die gewählte Kategorie Varianten (Untergrund, Türart …),
+ * stehen sie eingerückt darunter – wie Unterordner im XP-Explorer.
+ */
+function CategoryList({
+  cats,
+  recipe,
+  onPick,
+  onVariant,
+  label,
+}: {
+  cats: readonly Category[];
+  recipe: Recipe;
+  onPick: (c: CategoryId) => void;
+  onVariant: (v: string) => void;
+  label: string;
+}) {
+  return (
+    <div className="bw-library" role="group" aria-label={label} onKeyDown={onListKey}>
+      {cats.map((c) => {
+        const key = CATEGORIES.indexOf(c) + 1;
+        const active = recipe.category === c.id;
+        return (
+          <div key={c.id} className="bw-cat-entry">
+            <button
+              type="button"
+              className="xp-listitem"
+              aria-pressed={active}
+              aria-label={c.label}
+              aria-describedby={`cat-hint-${c.id}`}
+              data-tip={`${c.label} – ${c.hint}${key <= 8 ? ` (key ${key})` : ''}`}
+              onClick={() => onPick(c.id)}
+            >
+              <span className="bw-cat">
+                <CategoryIcon id={c.id} />
+                {c.label}
+              </span>
+              <span className="sub" id={`cat-hint-${c.id}`}>
+                {c.hint}
+              </span>
+            </button>
+            {active && categoryOf(c.id).variants && (
+              <div className="bw-variants" role="group" aria-label={`${c.label} variants`}>
+                {categoryOf(c.id).variants?.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    className="xp-listitem is-sub"
+                    aria-pressed={recipe.variant === v.id}
+                    data-tip={`${c.label}: ${v.label}`}
+                    onClick={() => onVariant(v.id)}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

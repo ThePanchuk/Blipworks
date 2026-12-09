@@ -166,6 +166,6 @@ describe('Regler', () => {
   it('Ebenen-Regler passen zum Ebenentyp', () => {
     const r = presetRecipe('hit', 'retro');
     expect(layerParams(r, 0).map((d) => d.label)).toEqual(['Level', 'Detune']);
-    expect(layerParams(r, 1).map((d) => d.label)).toEqual(['Level', 'Grain']);
+    expect(layerParams(r, 1).map((d) => d.label)).toEqual(['Level', 'Grain', 'Low-pass', 'High-pass']);
   });
 });

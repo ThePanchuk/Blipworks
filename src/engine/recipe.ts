@@ -7,18 +7,27 @@
  * folgt eine Ebene der Haupt-Hüllkurve (`length`, `attack`, `sustain`) und dem Haupt-`pitch`.
  * Version 3 (Etappe 4): Filtertyp und Filter-Hüllkurve, Abtastraten-Reduktion, Echo und
  * Konsolen-Grenzen (`limits`, nur im Retro-Modus wirksam).
+ * Version 4 (Etappe 5): Streu-Ebene (`scatter`: Regen, Knistern, Blubbern, Kies), eigener
+ * Tief-/Hochpass je Rauschebene, Bewegung (`motion`: Wind-Böen, Schwellen), nahtlose Schleifen
+ * (`loop`) und Varianten einer Kategorie (`variant`, z. B. Untergrund bei Schritten).
  * Ältere Rezepte werden beim Einlesen automatisch umgewandelt – sie klingen danach wie vorher.
  */
-export const RECIPE_VERSION = 3 as const;
+export const RECIPE_VERSION = 4 as const;
 
 export type Mode = 'retro' | 'realistic';
-export type CategoryId = 'coin' | 'jump' | 'laser' | 'explosion' | 'hit' | 'powerup' | 'ui' | 'magic';
+export type CategoryId =
+  | 'coin' | 'jump' | 'laser' | 'explosion' | 'hit' | 'powerup' | 'ui' | 'magic'
+  | 'footsteps' | 'door' | 'wind' | 'rain' | 'fire' | 'water' | 'engine' | 'gunshot' | 'glass';
 export type Wave = 'square' | 'triangle' | 'sawtooth' | 'sine';
 /** white = weißes Rauschen, pink = weicher (−3 dB/Oktave), lfsr = Schieberegister wie bei alten Konsolen. */
 export type NoiseColor = 'white' | 'pink' | 'lfsr';
 /** Material eines angeschlagenen Körpers (Modal-Ebene). */
 export type Material = 'metal' | 'wood' | 'glass' | 'membrane';
-export type LayerKind = 'tone' | 'noise' | 'fm' | 'modal';
+export type LayerKind = 'tone' | 'noise' | 'fm' | 'modal' | 'scatter';
+/** Art der Einzelereignisse einer Streu-Ebene: Knackser, Tropfen (steigend), Klingen. */
+export type Grain = 'tick' | 'drop' | 'ping';
+/** Form der Bewegung: gleichmäßige Welle oder zufällige Böen. */
+export type MotionShape = 'wave' | 'gusts';
 export type FilterType = 'lowpass' | 'highpass' | 'bandpass';
 
 export interface PitchCurve {
@@ -75,6 +84,10 @@ export interface NoiseLayer extends LayerBase {
   rate: number;
   /** Rate folgt dem Tonhöhenverlauf (fallende Explosion, steigender Zisch). */
   trackPitch: boolean;
+  /** Eigener Tiefpass in Hz (20000 = offen). */
+  lowpass: number;
+  /** Eigener Hochpass in Hz (20 = offen). */
+  highpass: number;
 }
 
 /** Frequenzmodulation: ein Modulator verbiegt die Phase des Trägers – Glocken, Metall, Zaps. */
@@ -102,7 +115,26 @@ export interface ModalLayer extends LayerBase {
   detune: number;
 }
 
-export type Layer = ToneLayer | NoiseLayer | FmLayer | ModalLayer;
+/**
+ * Viele kurze Einzelgeräusche zu zufälligen Zeitpunkten: Regentropfen, Feuerknistern, Blasen,
+ * Kies, Scherben. Die Tonhöhe (Haupt- oder eigener Verlauf) bestimmt die mittlere Frequenz.
+ */
+export interface ScatterLayer extends LayerBase {
+  kind: 'scatter';
+  grain: Grain;
+  /** Ereignisse pro Sekunde zu Beginn. */
+  density: number;
+  /** Ereignisse pro Sekunde am Ende der Hüllkurve. */
+  densityEnd: number;
+  /** Abklingzeit eines Ereignisses in Sekunden. */
+  decay: number;
+  /** Zufällige Tonhöhenstreuung in Oktaven (±). */
+  spread: number;
+  /** 0 = ganz zufällig verteilt, 1 = gleichmäßiger Takt (Knarren, Motor). */
+  regular: number;
+}
+
+export type Layer = ToneLayer | NoiseLayer | FmLayer | ModalLayer | ScatterLayer;
 
 export interface Recipe {
   v: typeof RECIPE_VERSION;
@@ -154,6 +186,20 @@ export interface Recipe {
   space: number;
   /** Konsolen-Grenzen: nur im Retro-Modus wirksam (siehe limits.ts). */
   limits: boolean;
+  /** Variante der Kategorie (z. B. „gravel“ bei Schritten); leer = keine. */
+  variant: string;
+  /** Nahtlose Schleife: Ende geht ohne Knacks in den Anfang über (Wind, Regen, Motor). */
+  loop: boolean;
+  /** Langsame Bewegung von Filter und Lautstärke (Böen, Schwellen); 0 Tiefe = aus. */
+  motion: {
+    shape: MotionShape;
+    /** Geschwindigkeit in Hz (bei Böen: neue Böen pro Sekunde). */
+    rate: number;
+    /** Bewegung der Filterfrequenz in Oktaven (±). */
+    filter: number;
+    /** Lautstärkeschwankung 0 … 1. */
+    level: number;
+  };
 }
 
 export const MAX_LAYERS = 8;
@@ -186,15 +232,28 @@ export const LIMITS = {
   echoFeedback: [0, 0.9],
   echoMix: [0, 1],
   space: [0, 1],
+  noiseFilter: [20, 20000],
+  density: [0.2, 400],
+  grainDecay: [0.001, 0.5],
+  spread: [0, 3],
+  regular: [0, 1],
+  motionRate: [0.05, 20],
+  motionFilter: [0, 4],
+  motionLevel: [0, 1],
 } as const;
 
 export const WAVES: readonly Wave[] = ['square', 'triangle', 'sawtooth', 'sine'];
 export const NOISES: readonly NoiseColor[] = ['white', 'pink', 'lfsr'];
 export const MATERIALS: readonly Material[] = ['metal', 'wood', 'glass', 'membrane'];
-export const LAYER_KINDS: readonly LayerKind[] = ['tone', 'noise', 'fm', 'modal'];
+export const LAYER_KINDS: readonly LayerKind[] = ['tone', 'noise', 'fm', 'modal', 'scatter'];
+export const GRAINS: readonly Grain[] = ['tick', 'drop', 'ping'];
+export const MOTION_SHAPES: readonly MotionShape[] = ['wave', 'gusts'];
 export const FILTER_TYPES: readonly FilterType[] = ['lowpass', 'highpass', 'bandpass'];
 const MODES: readonly Mode[] = ['retro', 'realistic'];
-export const CATEGORY_IDS: readonly CategoryId[] = ['coin', 'jump', 'laser', 'explosion', 'hit', 'powerup', 'ui', 'magic'];
+export const CATEGORY_IDS: readonly CategoryId[] = [
+  'coin', 'jump', 'laser', 'explosion', 'hit', 'powerup', 'ui', 'magic',
+  'footsteps', 'door', 'gunshot', 'glass', 'water', 'wind', 'rain', 'fire', 'engine',
+];
 
 function num(v: unknown, fallback: number, [min, max]: readonly [number, number]): number {
   const n = typeof v === 'number' && Number.isFinite(v) ? v : fallback;
@@ -271,6 +330,8 @@ function normalizeLayer(raw: unknown, used: Set<string>): Layer | null {
         color: oneOf(l.color, NOISES, 'white'),
         rate: num(l.rate, 0, LIMITS.noiseRate),
         trackPitch: l.trackPitch === true,
+        lowpass: num(l.lowpass, 20000, LIMITS.noiseFilter),
+        highpass: num(l.highpass, 20, LIMITS.noiseFilter),
       };
     case 'fm': {
       const index = num(l.index, 3, LIMITS.fmIndex);
@@ -293,6 +354,19 @@ function normalizeLayer(raw: unknown, used: Set<string>): Layer | null {
         brightness: num(l.brightness, 0.5, LIMITS.brightness),
         detune: num(l.detune, 0, LIMITS.detune),
       };
+    case 'scatter': {
+      const density = num(l.density, 20, LIMITS.density);
+      return {
+        ...base,
+        kind,
+        grain: oneOf(l.grain, GRAINS, 'tick'),
+        density,
+        densityEnd: num(l.densityEnd, density, LIMITS.density),
+        decay: num(l.decay, 0.01, LIMITS.grainDecay),
+        spread: num(l.spread, 0.5, LIMITS.spread),
+        regular: num(l.regular, 0, LIMITS.regular),
+      };
+    }
   }
 }
 
@@ -308,6 +382,7 @@ export function normalizeRecipe(raw: unknown): Recipe {
   }
   const f = obj(r.filter);
   const e = obj(r.echo);
+  const m = obj(r.motion);
   const length = num(r.length, 0.3, LIMITS.length);
   const used = new Set<string>();
   const layers = (Array.isArray(r.layers) ? r.layers : [])
@@ -347,6 +422,14 @@ export function normalizeRecipe(raw: unknown): Recipe {
     space: num(r.space, 0, LIMITS.space),
     // alte Rezepte ohne das Feld klingen weiter wie vorher (Grenzen aus)
     limits: r.limits === true,
+    variant: typeof r.variant === 'string' ? r.variant.replace(/[^a-z0-9-]/g, '').slice(0, 24) : '',
+    loop: r.loop === true,
+    motion: {
+      shape: oneOf(m.shape, MOTION_SHAPES, 'gusts'),
+      rate: num(m.rate, 0.5, LIMITS.motionRate),
+      filter: num(m.filter, 0, LIMITS.motionFilter),
+      level: num(m.level, 0, LIMITS.motionLevel),
+    },
   };
 }
 
@@ -363,7 +446,16 @@ export function newLayer(kind: LayerKind, mode: Mode, used: Set<string> = new Se
     case 'tone':
       return { ...base, kind, level: 0.5, wave: retro ? 'square' : 'sine', duty: 0.5, detune: 0 };
     case 'noise':
-      return { ...base, kind, level: 0.4, color: retro ? 'lfsr' : 'white', rate: retro ? 8000 : 0, trackPitch: false };
+      return {
+        ...base,
+        kind,
+        level: 0.4,
+        color: retro ? 'lfsr' : 'white',
+        rate: retro ? 8000 : 0,
+        trackPitch: false,
+        lowpass: 20000,
+        highpass: 20,
+      };
     case 'fm':
       return { ...base, kind, level: 0.5, wave: 'sine', ratio: 2, index: 4, indexEnd: 0.5, detune: 0 };
     case 'modal':
@@ -377,6 +469,19 @@ export function newLayer(kind: LayerKind, mode: Mode, used: Set<string> = new Se
         detune: 0,
         // ein angeschlagener Körper klingt von selbst aus – die Hüllkurve hält nur offen
         env: { delay: 0, attack: 0.0005, sustain: 0.9, length: 1 },
+      };
+    case 'scatter':
+      return {
+        ...base,
+        kind,
+        level: 0.5,
+        grain: 'tick',
+        density: 25,
+        densityEnd: 25,
+        decay: 0.008,
+        spread: 0.8,
+        regular: 0,
+        pitch: { start: 2500, end: 2500, jumpRatio: 0, jumpAt: 0, vibratoDepth: 0, vibratoRate: 0 },
       };
   }
 }

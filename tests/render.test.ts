@@ -3,6 +3,7 @@ import { CATEGORIES, generate, mutate, presetRecipe } from '../src/engine/preset
 import { DEFAULT_SAMPLE_RATE, envelopeAt, render, tailLength } from '../src/engine/render';
 import { countDistinct, peak, rms, waveformPath, zeroCrossingRate } from '../src/engine/analysis';
 import { CATEGORY_IDS, type Mode, type Recipe } from '../src/engine/recipe';
+import { soundLength } from '../src/engine/limits';
 
 const MODES: Mode[] = ['retro', 'realistic'];
 const SR = DEFAULT_SAMPLE_RATE;
@@ -14,7 +15,7 @@ function sameSamples(a: Float32Array, b: Float32Array): boolean {
 }
 
 describe('Alle Kategorien in beiden Modi', () => {
-  it('es gibt 8 Kategorien', () => {
+  it('Kategorienliste passt zu den Rezept-Kennungen', () => {
     expect(CATEGORIES.map((c) => c.id)).toEqual([...CATEGORY_IDS]);
   });
 
@@ -29,9 +30,11 @@ describe('Alle Kategorien in beiden Modi', () => {
         expect(peak(s)).toBeGreaterThan(0.85);
         expect(peak(s)).toBeLessThanOrEqual(0.892);
         expect(rms(s)).toBeGreaterThan(0.01);
-        expect(res.duration).toBeCloseTo(r.length + tailLength(r), 2);
-        // kein Knacks am Ende des Hauptteils (ohne Hall)
-        if (r.space === 0) expect(Math.abs(s[s.length - 1])).toBeLessThan(0.02);
+        // Schleifen sind genau so lang wie eingestellt, sonst kommt die Hall-/Echofahne dazu
+        expect(res.duration).toBeCloseTo(r.loop ? r.length : soundLength(r) + tailLength(r), 2);
+        expect(res.loop).toBe(r.loop);
+        // kein Knacks am Ende des Hauptteils (ohne Hall; Schleifen laufen in den Anfang weiter)
+        if (r.space === 0 && !r.loop) expect(Math.abs(s[s.length - 1])).toBeLessThan(0.02);
       });
 
       it(`${cat} / ${mode}: Generate liefert Varianten, reproduzierbar`, () => {

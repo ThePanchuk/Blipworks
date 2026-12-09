@@ -465,6 +465,170 @@ function MagicIco({ u }: { u: string }) {
   );
 }
 
+// ---------------------------------------------------------------- Geräusch-Kategorien (Etappe 5)
+
+/** Schritte: zwei braune Schuhsohlen, versetzt. */
+function FootstepsIco({ u }: { u: string }) {
+  const sole = (x: number, y: number, rot: number) => (
+    <g transform={`translate(${x} ${y}) rotate(${rot})`}>
+      <path d="M0-6.5c2.6 0 3.4 2 3.2 4.2-.2 2-1.2 3-1.2 4.3H-2c0-1.3-1-2.3-1.2-4.3-.2-2.2.6-4.2 3.2-4.2z" fill={`url(#${u}s)`} stroke="#5A3410" strokeWidth="0.8" />
+      <rect x="-2.1" y="3" width="4.2" height="3.6" rx="1.8" fill={`url(#${u}s)`} stroke="#5A3410" strokeWidth="0.8" />
+      <path d="M-1.4-4.3c.5-.8 1.6-1 2.4-.5" stroke="#FFFFFF" strokeWidth="0.8" opacity="0.6" fill="none" strokeLinecap="round" />
+    </g>
+  );
+  return (
+    <>
+      <defs>
+        <Lin id={`${u}s`} stops={[[0, '#E3B47A'], [0.55, '#A8682A'], [1, '#6E3F12']]} x2={1} y2={1} />
+      </defs>
+      {sole(7.5, 14, -12)}
+      {sole(16.5, 9, 12)}
+    </>
+  );
+}
+
+/** Tür: Holztür im Rahmen, leicht geöffnet, goldener Knauf. */
+function DoorIco({ u }: { u: string }) {
+  return (
+    <>
+      <defs>
+        <Lin id={`${u}f`} stops={[[0, '#C9D2DF'], [1, '#7C8AA0']]} x2={1} />
+        <Lin id={`${u}d`} stops={[[0, '#E7B677'], [0.5, '#B9773A'], [1, '#7A4718']]} x2={1} y2={0.4} />
+      </defs>
+      <rect x="4" y="1.5" width="15" height="21" rx="1" fill="#2B2F3A" stroke="#4F5A6E" />
+      <path d="M5 2.5l11.5 1.6v17.2L5 22z" fill={`url(#${u}d)`} stroke="#5E3510" strokeWidth="0.9" strokeLinejoin="round" />
+      <path d="M7.2 5.2l6.8.9v5.4l-6.8-.4zM7.2 13l6.8.2v5.6l-6.8.5z" fill="none" stroke="#6E3F12" strokeWidth="0.7" opacity="0.8" />
+      <circle cx="14.3" cy="12.8" r="1.2" fill="#FFD84A" stroke="#9A6A00" strokeWidth="0.6" />
+      <path d="M6 3.6l4 .5" stroke="#FFFFFF" strokeWidth="0.8" opacity="0.6" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** Schuss: Messing-Patrone mit Bewegungsstrichen. */
+function GunshotIco({ u }: { u: string }) {
+  return (
+    <>
+      <defs>
+        <Lin id={`${u}c`} stops={[[0, '#FFF1B8'], [0.45, '#E2B23A'], [1, '#9C6A00']]} x2={0} y2={1} />
+        <Lin id={`${u}t`} stops={[[0, '#F2C8A6'], [0.5, '#C0763E'], [1, '#7C3E12']]} x2={0} y2={1} />
+      </defs>
+      <g transform="rotate(-30 12 12)">
+        <path d="M8 8.5h8.5c2.8 0 5 1.6 5.5 3.5-.5 1.9-2.7 3.5-5.5 3.5H8z" fill={`url(#${u}t)`} stroke="#5E2A08" strokeWidth="0.9" strokeLinejoin="round" />
+        <rect x="2" y="8" width="7" height="8" rx="0.8" fill={`url(#${u}c)`} stroke="#7A5200" strokeWidth="0.9" />
+        <path d="M3 9.6h5" stroke="#FFFFFF" strokeWidth="0.9" opacity="0.7" strokeLinecap="round" />
+      </g>
+      <path d="M1.5 20.5l3-1.7M3 23l3-1.7M1 17.8l2.2-1.3" stroke="#7A8AA6" strokeWidth="1.2" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** Glas: Weinglas mit Sprung und abspringender Scherbe. */
+function GlassIco({ u }: { u: string }) {
+  return (
+    <>
+      <defs>
+        <Lin id={`${u}g`} stops={[[0, '#F4FBFF', 0.95], [0.6, '#A9D8F5', 0.85], [1, '#5FA3D6', 0.9]]} x2={1} y2={1} />
+      </defs>
+      <path d="M5 2h11l-.6 6.3A4.9 4.9 0 0 1 10.5 13a4.9 4.9 0 0 1-4.9-4.7z" fill={`url(#${u}g)`} stroke="#2F6E9E" strokeWidth="0.9" strokeLinejoin="round" />
+      <path d="M10.5 13v6.5M7 21.5h7" stroke="#2F6E9E" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M12.5 2.5l-1.4 3 1.6 1.2-1.5 2.8" fill="none" stroke="#1D4F78" strokeWidth="0.8" strokeLinejoin="round" />
+      <path d="M7 3.6c-.2 1.6 0 3.2.6 4.4" stroke="#FFFFFF" strokeWidth="1" opacity="0.8" strokeLinecap="round" />
+      <path d="M18.5 3.5l3.2 1.2-1.6 2.6z" fill={`url(#${u}g)`} stroke="#2F6E9E" strokeWidth="0.7" strokeLinejoin="round" />
+      <path d="M19 9.5l2.4.6-1.5 1.6z" fill={`url(#${u}g)`} stroke="#2F6E9E" strokeWidth="0.7" strokeLinejoin="round" />
+    </>
+  );
+}
+
+/** Wasser: glänzender blauer Tropfen. */
+function WaterIco({ u }: { u: string }) {
+  return (
+    <>
+      <defs>
+        <Rad id={`${u}w`} stops={[[0, '#D8F1FF'], [0.5, '#3D9BF0'], [1, '#0B4FA8']]} cx={0.38} cy={0.55} r={0.7} />
+      </defs>
+      <path d="M12 1.5C9 6.5 4.8 10.6 4.8 15.3a7.2 7.2 0 0 0 14.4 0C19.2 10.6 15 6.5 12 1.5z" fill={`url(#${u}w)`} stroke="#0A3C80" strokeWidth="1" strokeLinejoin="round" />
+      <path d="M8.3 14c-.3 2 .6 3.8 2.2 4.6" stroke="#FFFFFF" strokeWidth="1.5" opacity="0.8" strokeLinecap="round" fill="none" />
+    </>
+  );
+}
+
+/** Wind: drei geschwungene Luftlinien. */
+function WindIco({ u }: { u: string }) {
+  return (
+    <>
+      <defs>
+        <Lin id={`${u}a`} stops={[[0, '#FFFFFF'], [1, '#8FB4E0']]} x2={1} />
+      </defs>
+      {[
+        'M2 8h11.5a3 3 0 1 0-3-3',
+        'M2 12.5h17a3 3 0 1 1-3 3',
+        'M4 17h7.5a2.3 2.3 0 1 1-2.3 2.3',
+      ].map((d, k) => (
+        <g key={k}>
+          <path d={d} fill="none" stroke="#3A5F94" strokeWidth="3" strokeLinecap="round" />
+          <path d={d} fill="none" stroke={`url(#${u}a)`} strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+      ))}
+    </>
+  );
+}
+
+/** Regen: graue Wolke mit blauen Tropfen. */
+function RainIco({ u }: { u: string }) {
+  return (
+    <>
+      <defs>
+        <Lin id={`${u}c`} stops={[[0, '#FFFFFF'], [1, '#A9B4C4']]} />
+        <Lin id={`${u}d`} stops={[[0, '#9FD3FF'], [1, '#1E6FD0']]} />
+      </defs>
+      <path d="M6.5 13.5a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 16.6 4.4a4.6 4.6 0 0 1 1.6 9.1z" fill={`url(#${u}c)`} stroke="#5F6D82" strokeLinejoin="round" />
+      {[
+        [7, 16],
+        [12, 17.5],
+        [17, 16],
+        [9.5, 20.5],
+        [14.5, 21],
+      ].map(([x, y], k) => (
+        <path key={k} d={`M${x} ${y - 1.8}c-.9 1.3-1.3 2-1.3 2.6a1.3 1.3 0 0 0 2.6 0c0-.6-.4-1.3-1.3-2.6z`} fill={`url(#${u}d)`} stroke="#0F4A96" strokeWidth="0.5" />
+      ))}
+    </>
+  );
+}
+
+/** Feuer: Flamme mit hellem Kern. */
+function FireIco({ u }: { u: string }) {
+  return (
+    <>
+      <defs>
+        <Lin id={`${u}o`} stops={[[0, '#FFE14A'], [0.5, '#FF8A1C'], [1, '#D9360B']]} x2={0} y2={1} />
+        <Lin id={`${u}i`} stops={[[0, '#FFFFFF'], [1, '#FFE680']]} x2={0} y2={1} />
+      </defs>
+      <path d="M12 1.5c1 3.6 5.8 5.8 6.5 10.6.8 5.4-2.8 10.4-6.5 10.4S4.7 19 5.4 14c.4-2.8 2-4.2 2.6-6.2 1 1.4 1.3 2.8 1.2 4.2C10.8 9.6 10 5 12 1.5z" fill={`url(#${u}o)`} stroke="#9C2A05" strokeWidth="0.9" strokeLinejoin="round" />
+      <path d="M12 11c.8 2 3.2 3.3 3.2 6.2A3.2 3.2 0 0 1 12 20.6a3.2 3.2 0 0 1-3.2-3.4c0-1.6 1-2.4 1.5-3.6.6.6.8 1.3.8 2 .8-1.4.4-3 .9-4.6z" fill={`url(#${u}i)`} />
+    </>
+  );
+}
+
+/** Motor: Metall-Zahnrad. */
+function EngineIco({ u }: { u: string }) {
+  const teeth = Array.from({ length: 8 }, (_, k) => k * 45);
+  return (
+    <>
+      <defs>
+        <Rad id={`${u}m`} stops={[[0, '#FFFFFF'], [0.5, '#B9C3D1'], [1, '#5C6A80']]} cx={0.35} cy={0.3} r={0.8} />
+      </defs>
+      <g stroke="#3E4757" strokeWidth="0.9" strokeLinejoin="round" fill={`url(#${u}m)`}>
+        {teeth.map((a) => (
+          <rect key={a} x="10.2" y="1.2" width="3.6" height="5" rx="0.6" transform={`rotate(${a} 12 12)`} />
+        ))}
+        <circle cx="12" cy="12" r="7.6" />
+      </g>
+      <circle cx="12" cy="12" r="3" fill="#E9EDF3" stroke="#3E4757" strokeWidth="0.9" />
+      <path d="M7.5 8.5a6 6 0 0 1 3.2-2.4" stroke="#FFFFFF" strokeWidth="1.2" opacity="0.8" strokeLinecap="round" fill="none" />
+    </>
+  );
+}
+
 const CATEGORY_DRAW: Record<CategoryId, (p: { u: string }) => ReactElement> = {
   coin: CoinIco,
   jump: JumpIco,
@@ -474,6 +638,15 @@ const CATEGORY_DRAW: Record<CategoryId, (p: { u: string }) => ReactElement> = {
   powerup: PowerupIco,
   ui: UiIco,
   magic: MagicIco,
+  footsteps: FootstepsIco,
+  door: DoorIco,
+  gunshot: GunshotIco,
+  glass: GlassIco,
+  water: WaterIco,
+  wind: WindIco,
+  rain: RainIco,
+  fire: FireIco,
+  engine: EngineIco,
 };
 
 export function CategoryIcon({ id, size = 16 }: P & { id: CategoryId }): ReactElement {
@@ -539,11 +712,26 @@ function ModalLayerIco({ u }: { u: string }) {
   );
 }
 
+/** Streu-Ebene: Bildschirm mit verstreuten Tropfen und Funken. */
+function ScatterLayerIco({ u }: { u: string }) {
+  const dots: [number, number, number][] = [
+    [5.5, 9, 1.1], [9, 14.5, 0.8], [11.5, 8, 1.3], [14.5, 15.5, 1], [17.5, 10, 0.8], [7.5, 18, 0.7], [18.5, 17.5, 1.1], [13.5, 11.5, 0.6],
+  ];
+  return (
+    <Screen u={u} top="#7FE0C8" bottom="#13876C" line="#0A5C49">
+      {dots.map(([x, y, r], k) => (
+        <circle key={k} cx={x} cy={y} r={r} fill="#FFFFFF" />
+      ))}
+    </Screen>
+  );
+}
+
 const LAYER_DRAW: Record<LayerKind, (p: { u: string }) => ReactElement> = {
   tone: ToneLayerIco,
   noise: NoiseLayerIco,
   fm: FmLayerIco,
   modal: ModalLayerIco,
+  scatter: ScatterLayerIco,
 };
 
 export function LayerIcon({ kind, size = 16 }: P & { kind: LayerKind }): ReactElement {

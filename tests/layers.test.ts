@@ -209,11 +209,12 @@ describe('Ebenen-Regler', () => {
     const r = normalizeRecipe({ layers: LAYER_KINDS.map((k) => newLayer(k, 'realistic', new Set())) });
     expect(r.layers.map((_, i) => layerParams(r, i).map((d) => d.label))).toEqual([
       ['Level', 'Detune'],
-      ['Level', 'Grain'],
+      ['Level', 'Grain', 'Low-pass', 'High-pass'],
       ['Level', 'Detune', 'Ratio', 'Depth', 'Depth at end'],
       ['Level', 'Detune', 'Ring time', 'Brightness'],
+      ['Level', 'Density', 'Density at end', 'Grain length', 'Pitch spread', 'Rhythm'],
     ]);
-    expect(r.layers.map((_, i) => layerName(r, i))).toEqual(['Tone 1', 'Noise 1', 'FM 1', 'Modal 1']);
+    expect(r.layers.map((_, i) => layerName(r, i))).toEqual(['Tone 1', 'Noise 1', 'FM 1', 'Modal 1', 'Scatter 1']);
   });
 
   it('Hüllkurven- und Tonhöhen-Regler wirken auf die eigene Ebene', () => {
