@@ -5,7 +5,7 @@ import type { ParamDef } from '../app/params';
 import { downloadRecipe, pickRecipeFile, renderCached } from '../app/session';
 import type { SoundStore, TabId } from '../app/store';
 import { playSamples, stopPlayback } from '../audio/player';
-import { BasicsTab, EffectsTab, ExportTab, LayersTab, WaveDisplay } from './panels';
+import { BasicsTab, EffectsTab, ExportTab, LayersTab, WaveDisplay, type LayerActions } from './panels';
 import type { SliderHandlers } from './ParamSlider';
 import { Balloon, Button, Group, Radio, Tabs, TaskPanel, ToolButton, ToolSeparator } from './xp/controls';
 import { AppIcon, CategoryIcon, DiceIcon, ExportIcon, InfoIcon, NewIcon, OpenIcon, PlayIcon, SaveIcon, StopIcon, UndoIcon, WandIcon, WarningIcon } from './xp/icons';
@@ -141,6 +141,18 @@ export function App({ store }: { store: SoundStore }) {
     [store, autoPlay, doPlay],
   );
   const editNow = useCallback((fn: (d: Recipe) => void) => run(() => store.edit(fn)), [run, store]);
+  const layerActions: LayerActions = useMemo(
+    () => ({
+      select: (id) => store.selectLayer(id),
+      add: (kind) => run(() => store.addLayer(kind)),
+      duplicate: (id) => run(() => store.duplicateLayer(id)),
+      remove: (id) => run(() => store.removeLayer(id)),
+      move: (id, dir) => store.moveLayer(id, dir),
+      mute: (id) => run(() => store.toggleMute(id)),
+      solo: (id) => run(() => store.toggleSolo(id)),
+    }),
+    [run, store],
+  );
 
   // Tastenkürzel
   useEffect(() => {
@@ -417,7 +429,7 @@ export function App({ store }: { store: SoundStore }) {
               <Tabs tabs={TABS} active={state.tab} onChange={(t) => store.setTab(t)} label="Sound settings" idBase="bw" />
               <section className="xp-tabpanel" role="tabpanel" id="bw-panel" aria-labelledby={`bw-tab-${state.tab}`}>
                 {state.tab === 'basics' && <BasicsTab recipe={r} h={sliders} />}
-                {state.tab === 'layers' && <LayersTab recipe={r} h={sliders} edit={editNow} />}
+                {state.tab === 'layers' && <LayersTab recipe={r} selected={store.selectedLayer} h={sliders} edit={editNow} actions={layerActions} />}
                 {state.tab === 'effects' && <EffectsTab recipe={r} h={sliders} />}
                 {state.tab === 'export' && <ExportTab onSave={save} onOpen={() => void open()} />}
               </section>

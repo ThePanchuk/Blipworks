@@ -1,6 +1,6 @@
 /** XP-Bedienelemente als kleine React-Bausteine. Aussehen steckt komplett in xp.css. */
-import { useId, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
-import { CheckMark, ChevronIcon, CloseX } from './icons';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { CheckMark, ChevronIcon, CloseX, DropArrow } from './icons';
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { bold?: boolean; isDefault?: boolean };
 
@@ -214,6 +214,128 @@ export function Balloon({ title, children, onClose }: { title: ReactNode; childr
       <button type="button" className="xp-balloon-close" aria-label="Close message" onClick={onClose}>
         <CloseX size={8} color="#000000" />
       </button>
+    </div>
+  );
+}
+
+export interface DropdownItem {
+  label: string;
+  icon?: ReactNode;
+  hint?: string;
+  onSelect: () => void;
+}
+
+/** XP-Knopf mit Aufklappmenü (z. B. „Add layer ▾“). Pfeiltasten, Enter und Esc wie in Menüs. */
+export function DropdownButton({
+  label,
+  icon,
+  items,
+  disabled,
+  tip,
+  onHint,
+}: {
+  label: string;
+  icon?: ReactNode;
+  items: DropdownItem[];
+  disabled?: boolean;
+  tip?: string;
+  onHint?: (hint: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const wrap = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  useEffect(() => {
+    if (open) refs.current[active]?.focus();
+  }, [open, active]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener('pointerdown', onDown);
+    return () => window.removeEventListener('pointerdown', onDown);
+  }, [open]);
+
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    onHint?.('');
+    if (refocus) btn.current?.focus();
+  };
+
+  const onMenuKey = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive((a) => (a + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close(true);
+    } else if (e.key === 'Tab') {
+      close(false);
+    }
+  };
+
+  return (
+    <div className="xp-dropdown" ref={wrap}>
+      <button
+        ref={btn}
+        type="button"
+        className="xp-btn"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        disabled={disabled}
+        data-tip={tip}
+        onClick={() => {
+          setActive(0);
+          setOpen((o) => !o);
+        }}
+        onKeyDown={(e) => {
+          if (!open && e.key === 'ArrowDown') {
+            e.preventDefault();
+            setActive(0);
+            setOpen(true);
+          }
+        }}
+      >
+        {icon}
+        {label}
+        <DropArrow />
+      </button>
+      {open && (
+        <div className="xp-menu" role="menu" aria-label={label} onKeyDown={onMenuKey}>
+          {items.map((it, i) => (
+            <button
+              key={it.label}
+              ref={(el) => {
+                refs.current[i] = el;
+              }}
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              className={`xp-menu-item${active === i ? ' is-active' : ''}`}
+              onPointerEnter={() => {
+                setActive(i);
+                onHint?.(it.hint ?? '');
+              }}
+              onFocus={() => onHint?.(it.hint ?? '')}
+              onClick={() => {
+                close(true);
+                it.onSelect();
+              }}
+            >
+              <span aria-hidden="true" style={{ display: 'flex', justifyContent: 'center' }}>
+                {it.icon}
+              </span>
+              <span>{it.label}</span>
+              <span />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

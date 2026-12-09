@@ -8,7 +8,7 @@
  * Werkzeugleiste: 24 px, Aufgabenleiste und Listen: 16 px.
  */
 import { useId, type ReactElement, type ReactNode } from 'react';
-import type { CategoryId } from '../../engine';
+import type { CategoryId, LayerKind } from '../../engine';
 
 type P = { size?: number };
 type Stop = [offset: number, color: string, opacity?: number];
@@ -479,6 +479,157 @@ const CATEGORY_DRAW: Record<CategoryId, (p: { u: string }) => ReactElement> = {
 export function CategoryIcon({ id, size = 16 }: P & { id: CategoryId }): ReactElement {
   const Draw = CATEGORY_DRAW[id];
   return <Icon size={size}>{(u) => <Draw u={u} />}</Icon>;
+}
+
+// ---------------------------------------------------------------- Ebenen und Listen-Werkzeuge
+
+/** Bildschirm-Kachel, auf der eine Welle gezeichnet ist (Grundlage der Ebenen-Symbole). */
+function Screen({ u, top, bottom, line, children }: { u: string; top: string; bottom: string; line: string; children: ReactNode }) {
+  return (
+    <>
+      <defs>
+        <Lin id={`${u}sc`} stops={[[0, top], [1, bottom]]} x2={0.6} y2={1} />
+        <Lin id={`${u}sg`} stops={[[0, '#FFFFFF', 0.55], [1, '#FFFFFF', 0]]} />
+      </defs>
+      <rect x="2" y="3" width="20" height="18" rx="3" fill={`url(#${u}sc)`} stroke={line} />
+      {children}
+      <path d="M3 6a2.5 2.5 0 0 1 2.5-2.5h13A2.5 2.5 0 0 1 21 6v3H3z" fill={`url(#${u}sg)`} />
+    </>
+  );
+}
+
+function ToneLayerIco({ u }: { u: string }) {
+  return (
+    <Screen u={u} top="#6FA8FF" bottom="#1C4FC2" line="#103A94">
+      <path d="M4 12c2-6 4-6 6 0s4 6 6 0 3-5 4-3" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
+    </Screen>
+  );
+}
+
+function NoiseLayerIco({ u }: { u: string }) {
+  const bars = [6, 13, 9, 16, 7, 14, 10, 17, 8, 12, 15, 9];
+  return (
+    <Screen u={u} top="#B9C2CF" bottom="#5D6878" line="#3E4757">
+      {bars.map((h, k) => (
+        <rect key={k} x={4 + k * 1.4} y={12 - h / 3} width="0.9" height={(h * 2) / 3} fill="#FFFFFF" />
+      ))}
+    </Screen>
+  );
+}
+
+function FmLayerIco({ u }: { u: string }) {
+  return (
+    <Screen u={u} top="#FFB36B" bottom="#D24E00" line="#8F3300">
+      <path d="M4 12c1-5 1.5-5 2.5 0s1.5 5 2.5 0 1-5 2 0 3 5 4 0 3-6 5-2" fill="none" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
+    </Screen>
+  );
+}
+
+function ModalLayerIco({ u }: { u: string }) {
+  return (
+    <>
+      <defs>
+        <Lin id={`${u}bl`} stops={[[0, '#FFF3B0'], [0.45, '#F4C430'], [1, '#B37A00']]} x2={1} y2={0.3} />
+      </defs>
+      <path d="M12 2.5c-4 0-6 3-6 7.5 0 3.5-1.5 5.5-3.5 7h19c-2-1.5-3.5-3.5-3.5-7 0-4.5-2-7.5-6-7.5z" fill={`url(#${u}bl)`} stroke="#8A5A00" strokeLinejoin="round" />
+      <rect x="10.8" y="1" width="2.4" height="2.2" rx="1" fill="#B37A00" />
+      <circle cx="12" cy="19.8" r="2.2" fill="#8A5A00" />
+      <path d="M8.5 6.5c-.8 1.3-1 2.6-1 4" stroke="#FFFFFF" strokeWidth="1.3" strokeLinecap="round" opacity="0.8" />
+    </>
+  );
+}
+
+const LAYER_DRAW: Record<LayerKind, (p: { u: string }) => ReactElement> = {
+  tone: ToneLayerIco,
+  noise: NoiseLayerIco,
+  fm: FmLayerIco,
+  modal: ModalLayerIco,
+};
+
+export function LayerIcon({ kind, size = 16 }: P & { kind: LayerKind }): ReactElement {
+  const Draw = LAYER_DRAW[kind];
+  return <Icon size={size}>{(u) => <Draw u={u} />}</Icon>;
+}
+
+/** Hinzufügen: grünes, glänzendes Plus. */
+export function AddIcon({ size = 16 }: P): ReactElement {
+  return (
+    <Icon size={size}>
+      {(u) => (
+        <>
+          <defs>
+            <Lin id={`${u}a`} stops={[[0, '#C9FFB4'], [0.5, '#4CC93E'], [1, '#1E8418']]} x2={1} y2={1} />
+          </defs>
+          <path d="M9 2.5h6v6.5h6.5v6H15v6.5H9V15H2.5V9H9z" fill={`url(#${u}a)`} stroke="#14600F" strokeLinejoin="round" />
+          <path d="M10.3 4v6.3H4" fill="none" stroke="#FFFFFF" strokeWidth="1.1" opacity="0.7" />
+        </>
+      )}
+    </Icon>
+  );
+}
+
+/** Löschen: rotes XP-Kreuz. */
+export function DeleteIcon({ size = 16 }: P): ReactElement {
+  return (
+    <Icon size={size}>
+      {(u) => (
+        <>
+          <defs>
+            <Lin id={`${u}d`} stops={[[0, '#FFB2A3'], [0.5, '#E8361E'], [1, '#A1140A']]} x2={1} y2={1} />
+          </defs>
+          <path
+            d="M6 2.5l6 6 6-6 3.5 3.5-6 6 6 6-3.5 3.5-6-6-6 6-3.5-3.5 6-6-6-6z"
+            fill={`url(#${u}d)`}
+            stroke="#7A0E06"
+            strokeLinejoin="round"
+          />
+        </>
+      )}
+    </Icon>
+  );
+}
+
+/** Duplizieren: zwei hintereinander liegende Blätter. */
+export function CopyIcon({ size = 16 }: P): ReactElement {
+  return (
+    <Icon size={size}>
+      {(u) => (
+        <>
+          <defs>
+            <Lin id={`${u}p`} stops={[[0, '#FFFFFF'], [1, '#DCE4F2']]} x2={1} y2={1} />
+          </defs>
+          <path d="M3 2.5h9l3 3v11H3z" fill={`url(#${u}p)`} stroke="#6E80A3" strokeLinejoin="round" />
+          <path d="M9 7.5h9l3 3v11H9z" fill={`url(#${u}p)`} stroke="#6E80A3" strokeLinejoin="round" />
+          <path d="M11.5 13h7M11.5 15.5h7M11.5 18h5" stroke="#9AAACF" strokeWidth="1" />
+        </>
+      )}
+    </Icon>
+  );
+}
+
+/** Pfeil nach oben/unten zum Verschieben. */
+export function MoveIcon({ size = 16, down = false }: P & { down?: boolean }): ReactElement {
+  return (
+    <Icon size={size}>
+      {(u) => (
+        <g transform={down ? 'rotate(180 12 12)' : undefined}>
+          <defs>
+            <Lin id={`${u}m`} stops={[[0, '#A9CCFF'], [1, '#2463DA']]} x2={1} y2={1} />
+          </defs>
+          <path d="M12 2.5l8.5 9H15v10H9v-10H3.5z" fill={`url(#${u}m)`} stroke="#0E3A93" strokeLinejoin="round" />
+        </g>
+      )}
+    </Icon>
+  );
+}
+
+/** Kleines Dreieck für Aufklapp-Knöpfe. */
+export function DropArrow(): ReactElement {
+  return (
+    <svg width="7" height="4" viewBox="0 0 7 4" aria-hidden="true">
+      <path d="M0 0h7L3.5 4z" fill="currentColor" />
+    </svg>
+  );
 }
 
 // ---------------------------------------------------------------- kleine Glyphen (ohne Schatten)

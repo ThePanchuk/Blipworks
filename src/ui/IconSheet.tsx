@@ -1,8 +1,13 @@
 /** Entwicklerseite (?icons): alle Symbole in 16, 24 und 48 px zum Prüfen nebeneinander. */
 import type { ReactElement } from 'react';
-import { CATEGORY_IDS } from '../engine';
+import { CATEGORY_IDS, LAYER_KINDS } from '../engine';
 import {
+  AddIcon,
   AppIcon,
+  CopyIcon,
+  DeleteIcon,
+  LayerIcon,
+  MoveIcon,
   CategoryIcon,
   DiceIcon,
   ExportIcon,
@@ -31,6 +36,12 @@ const ICONS: [string, (size: number) => ReactElement][] = [
   ['Export', (s) => <ExportIcon size={s} />],
   ['Info', (s) => <InfoIcon size={s} />],
   ['Warning', (s) => <WarningIcon size={s} />],
+  ['Add', (s) => <AddIcon size={s} />],
+  ['Duplicate', (s) => <CopyIcon size={s} />],
+  ['Delete', (s) => <DeleteIcon size={s} />],
+  ['Move up', (s) => <MoveIcon size={s} />],
+  ['Move down', (s) => <MoveIcon size={s} down />],
+  ...LAYER_KINDS.map((k): [string, (size: number) => ReactElement] => [`layer ${k}`, (s) => <LayerIcon kind={k} size={s} />]),
   ...CATEGORY_IDS.map((id): [string, (size: number) => ReactElement] => [id, (s) => <CategoryIcon id={id} size={s} />]),
 ];
 

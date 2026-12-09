@@ -35,10 +35,12 @@ export function categoryLabel(id: CategoryId): string {
 }
 
 type Partial2<T> = { [K in keyof T]?: T[K] extends object ? T[K] extends unknown[] ? T[K] : Partial<T[K]> : T[K] };
-type Base = Partial2<Omit<Recipe, 'v' | 'name' | 'category' | 'mode' | 'seed'>>;
+/** Ebenen im Grundrezept: nur die nötigen Felder, den Rest ergänzt normalizeRecipe. */
+type LayerSeed = Partial<Layer> & { kind: Layer['kind'] } & Record<string, unknown>;
+type Base = Partial2<Omit<Recipe, 'v' | 'name' | 'category' | 'mode' | 'seed' | 'layers'>> & { layers?: LayerSeed[] };
 
-const tone = (wave: Wave, level = 0.6, duty = 0.5, detune = 0): Layer => ({ kind: 'tone', wave, level, duty, detune });
-const noise = (color: 'white' | 'pink' | 'lfsr', level: number, rate = 0, trackPitch = false): Layer => ({
+const tone = (wave: Wave, level = 0.6, duty = 0.5, detune = 0): LayerSeed => ({ kind: 'tone', wave, level, duty, detune });
+const noise = (color: 'white' | 'pink' | 'lfsr', level: number, rate = 0, trackPitch = false): LayerSeed => ({
   kind: 'noise', color, level, rate, trackPitch,
 });
 
@@ -103,6 +105,24 @@ function vary(r: Recipe, rng: Rng, amount: number): Recipe {
   for (const l of q.layers) {
     l.level *= jitter(rng, amount * 0.5);
     if (l.kind === 'noise' && l.rate > 0) l.rate *= jitter(rng, amount);
+    if (l.kind === 'fm') {
+      l.ratio *= jitter(rng, amount * 0.5);
+      l.index *= jitter(rng, amount);
+      l.indexEnd *= jitter(rng, amount);
+    }
+    if (l.kind === 'modal') {
+      l.decay *= jitter(rng, amount);
+      l.brightness *= jitter(rng, amount);
+    }
+    if (l.env) {
+      l.env.length *= jitter(rng, amount);
+      l.env.attack *= jitter(rng, amount);
+      l.env.delay *= jitter(rng, amount);
+    }
+    if (l.pitch) {
+      l.pitch.start *= jitter(rng, amount);
+      l.pitch.end *= jitter(rng, amount);
+    }
   }
   return q;
 }

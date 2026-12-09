@@ -2,39 +2,104 @@
  * Das Rezept ist die einzige Quelle der Wahrheit für einen Sound. Es wird gespeichert,
  * exportiert und später von der Player-Bibliothek im Spiel gelesen – deshalb versioniert.
  *
- * Version 1 (Etappe 1): gemeinsame Hüllkurve und gemeinsamer Tonhöhenverlauf für alle
- * Ebenen, Ebenentypen Ton und Rauschen, globaler Filter, Drive, Bittiefe, Raum.
- * Eigene Hüllkurven je Ebene und weitere Ebenentypen folgen in Etappe 3 (→ Version 2 mit Migration).
+ * Version 2 (Etappe 3): beliebig viele Ebenen (Ton, Rauschen, FM, Modal), jede mit Lautstärke,
+ * Stumm/Solo und optional eigener Hüllkurve und eigenem Tonhöhenverlauf. Ohne eigene Werte
+ * folgt eine Ebene der Haupt-Hüllkurve (`length`, `attack`, `sustain`) und dem Haupt-`pitch`.
+ * Version-1-Rezepte werden beim Einlesen automatisch umgewandelt.
  */
-export const RECIPE_VERSION = 1 as const;
+export const RECIPE_VERSION = 2 as const;
 
 export type Mode = 'retro' | 'realistic';
 export type CategoryId = 'coin' | 'jump' | 'laser' | 'explosion' | 'hit' | 'powerup' | 'ui' | 'magic';
 export type Wave = 'square' | 'triangle' | 'sawtooth' | 'sine';
 /** white = weißes Rauschen, pink = weicher (−3 dB/Oktave), lfsr = Schieberegister wie bei alten Konsolen. */
 export type NoiseColor = 'white' | 'pink' | 'lfsr';
+/** Material eines angeschlagenen Körpers (Modal-Ebene). */
+export type Material = 'metal' | 'wood' | 'glass' | 'membrane';
+export type LayerKind = 'tone' | 'noise' | 'fm' | 'modal';
 
-export interface ToneLayer {
+export interface PitchCurve {
+  /** Starttonhöhe in Hz. */
+  start: number;
+  /** Endtonhöhe in Hz (exponentieller Verlauf). Ignoriert, wenn jumpRatio > 0. */
+  end: number;
+  /** Tonsprung (Faktor, z. B. 1.335 = Quarte) – 0 = kein Sprung. */
+  jumpRatio: number;
+  /** Zeitpunkt des Sprungs in Sekunden. */
+  jumpAt: number;
+  /** Vibrato-Tiefe in Halbtönen. */
+  vibratoDepth: number;
+  /** Vibrato-Geschwindigkeit in Hz. */
+  vibratoRate: number;
+}
+
+export interface Envelope {
+  /** Verzögerung bis zum Einsatz in Sekunden. */
+  delay: number;
+  /** Anstieg in Sekunden. */
+  attack: number;
+  /** Anteil der Länge, der nach dem Anstieg voll gehalten wird (0 … 0.9). */
+  sustain: number;
+  /** Länge ab Einsatz in Sekunden, bis die Hüllkurve verklungen ist. */
+  length: number;
+}
+
+interface LayerBase {
+  /** Eindeutige Kennung innerhalb des Rezepts (für Auswahl und Rückgängig). */
+  id: string;
+  level: number;
+  mute: boolean;
+  solo: boolean;
+  /** Eigene Hüllkurve; null = Haupt-Hüllkurve. */
+  env: Envelope | null;
+  /** Eigener Tonhöhenverlauf; null = Haupt-Tonhöhe. */
+  pitch: PitchCurve | null;
+}
+
+export interface ToneLayer extends LayerBase {
   kind: 'tone';
   wave: Wave;
   /** Tastgrad der Rechteckwelle (0.125, 0.25, 0.5 klingen nach Konsole). */
   duty: number;
-  level: number;
-  /** Verstimmung gegen den gemeinsamen Tonhöhenverlauf in Halbtönen. */
+  /** Verstimmung gegen den Tonhöhenverlauf in Halbtönen. */
   detune: number;
 }
 
-export interface NoiseLayer {
+export interface NoiseLayer extends LayerBase {
   kind: 'noise';
   color: NoiseColor;
-  level: number;
   /** Halte-Rate in Hz (Sample & Hold); 0 = jedes Sample neu. Kleiner = körniger, tiefer. */
   rate: number;
   /** Rate folgt dem Tonhöhenverlauf (fallende Explosion, steigender Zisch). */
   trackPitch: boolean;
 }
 
-export type Layer = ToneLayer | NoiseLayer;
+/** Frequenzmodulation: ein Modulator verbiegt die Phase des Trägers – Glocken, Metall, Zaps. */
+export interface FmLayer extends LayerBase {
+  kind: 'fm';
+  /** Wellenform des Trägers. */
+  wave: Wave;
+  /** Frequenzverhältnis Modulator : Träger. */
+  ratio: number;
+  /** Modulationstiefe zu Beginn (Index in Radiant). */
+  index: number;
+  /** Modulationstiefe am Ende – kleiner = der Klang wird mit der Zeit weicher. */
+  indexEnd: number;
+  detune: number;
+}
+
+/** Angeschlagener Körper: Summe abklingender Eigenschwingungen (Moden). */
+export interface ModalLayer extends LayerBase {
+  kind: 'modal';
+  material: Material;
+  /** Abklingzeit der Grundschwingung (auf −60 dB) in Sekunden. */
+  decay: number;
+  /** 0 = dumpf (nur tiefe Moden), 1 = hell (hohe Moden laut). */
+  brightness: number;
+  detune: number;
+}
+
+export type Layer = ToneLayer | NoiseLayer | FmLayer | ModalLayer;
 
 export interface Recipe {
   v: typeof RECIPE_VERSION;
@@ -43,26 +108,14 @@ export interface Recipe {
   mode: Mode;
   /** Seed für das Rauschen; gleiches Rezept + gleicher Seed = identischer Klang. */
   seed: number;
-  /** Länge in Sekunden, bis die Hüllkurve verklungen ist (ohne Hallfahne). */
+  /** Haupt-Hüllkurve: Länge in Sekunden, bis sie verklungen ist (ohne Hallfahne). */
   length: number;
-  /** Anstieg in Sekunden. */
+  /** Haupt-Hüllkurve: Anstieg in Sekunden. */
   attack: number;
-  /** Anteil der Länge, der nach dem Anstieg voll gehalten wird (0 … 0.9). */
+  /** Haupt-Hüllkurve: Anteil der Länge, der voll gehalten wird (0 … 0.9). */
   sustain: number;
-  pitch: {
-    /** Starttonhöhe in Hz. */
-    start: number;
-    /** Endtonhöhe in Hz (exponentieller Verlauf). Ignoriert, wenn jumpRatio > 0. */
-    end: number;
-    /** Tonsprung (Faktor, z. B. 1.335 = Quarte) – 0 = kein Sprung. */
-    jumpRatio: number;
-    /** Zeitpunkt des Sprungs in Sekunden. */
-    jumpAt: number;
-    /** Vibrato-Tiefe in Halbtönen. */
-    vibratoDepth: number;
-    /** Vibrato-Geschwindigkeit in Hz. */
-    vibratoRate: number;
-  };
+  /** Haupt-Tonhöhenverlauf. */
+  pitch: PitchCurve;
   layers: Layer[];
   filter: {
     /** Tiefpass-Grenzfrequenz zu Beginn in Hz. */
@@ -80,10 +133,13 @@ export interface Recipe {
   space: number;
 }
 
+export const MAX_LAYERS = 8;
+
 export const LIMITS = {
   length: [0.02, 6],
   attack: [0.0005, 2],
   sustain: [0, 0.9],
+  delay: [0, 4],
   freq: [20, 8000],
   jumpRatio: [0, 4],
   vibratoDepth: [0, 12],
@@ -91,6 +147,10 @@ export const LIMITS = {
   level: [0, 1],
   detune: [-24, 24],
   noiseRate: [0, 44100],
+  fmRatio: [0.25, 16],
+  fmIndex: [0, 30],
+  modalDecay: [0.02, 6],
+  brightness: [0, 1],
   cutoff: [40, 20000],
   resonance: [0, 1],
   drive: [0, 1],
@@ -98,8 +158,10 @@ export const LIMITS = {
   space: [0, 1],
 } as const;
 
-const WAVES: readonly Wave[] = ['square', 'triangle', 'sawtooth', 'sine'];
-const NOISES: readonly NoiseColor[] = ['white', 'pink', 'lfsr'];
+export const WAVES: readonly Wave[] = ['square', 'triangle', 'sawtooth', 'sine'];
+export const NOISES: readonly NoiseColor[] = ['white', 'pink', 'lfsr'];
+export const MATERIALS: readonly Material[] = ['metal', 'wood', 'glass', 'membrane'];
+export const LAYER_KINDS: readonly LayerKind[] = ['tone', 'noise', 'fm', 'modal'];
 const MODES: readonly Mode[] = ['retro', 'realistic'];
 export const CATEGORY_IDS: readonly CategoryId[] = ['coin', 'jump', 'laser', 'explosion', 'hit', 'powerup', 'ui', 'magic'];
 
@@ -115,42 +177,112 @@ function obj(v: unknown): Record<string, unknown> {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 }
 
-function normalizeLayer(raw: unknown): Layer | null {
+function normalizePitch(raw: unknown, length: number): PitchCurve {
+  const p = obj(raw);
+  const start = num(p.start, 440, LIMITS.freq);
+  return {
+    start,
+    end: num(p.end, start, LIMITS.freq),
+    jumpRatio: num(p.jumpRatio, 0, LIMITS.jumpRatio),
+    jumpAt: num(p.jumpAt, 0, [0, length]),
+    vibratoDepth: num(p.vibratoDepth, 0, LIMITS.vibratoDepth),
+    vibratoRate: num(p.vibratoRate, 0, LIMITS.vibratoRate),
+  };
+}
+
+function normalizeEnvelope(raw: unknown): Envelope {
+  const e = obj(raw);
+  const length = num(e.length, 0.3, LIMITS.length);
+  return {
+    delay: num(e.delay, 0, LIMITS.delay),
+    attack: num(e.attack, 0.003, [LIMITS.attack[0], Math.min(LIMITS.attack[1], length * 0.9)]),
+    sustain: num(e.sustain, 0, LIMITS.sustain),
+    length,
+  };
+}
+
+/** Für eine Ebene ohne gültige Kennung: erste freie „l<n>“. */
+function freeId(used: Set<string>): string {
+  let n = 1;
+  while (used.has(`l${n}`)) n++;
+  return `l${n}`;
+}
+
+function normalizeLayer(raw: unknown, used: Set<string>): Layer | null {
   const l = obj(raw);
-  if (l.kind === 'tone') {
-    return {
-      kind: 'tone',
-      wave: oneOf(l.wave, WAVES, 'square'),
-      duty: num(l.duty, 0.5, [0.05, 0.95]),
-      level: num(l.level, 0.6, LIMITS.level),
-      detune: num(l.detune, 0, LIMITS.detune),
-    };
+  const kind = l.kind as LayerKind;
+  if (!LAYER_KINDS.includes(kind)) return null;
+  const rawId = typeof l.id === 'string' ? l.id.trim().slice(0, 24) : '';
+  const id = rawId && !used.has(rawId) ? rawId : freeId(used);
+  used.add(id);
+  const env = l.env && typeof l.env === 'object' ? normalizeEnvelope(l.env) : null;
+  const base = {
+    id,
+    level: num(l.level, 0.6, LIMITS.level),
+    mute: l.mute === true,
+    solo: l.solo === true,
+    env,
+    pitch: l.pitch && typeof l.pitch === 'object' ? normalizePitch(l.pitch, env?.length ?? LIMITS.length[1]) : null,
+  };
+  switch (kind) {
+    case 'tone':
+      return {
+        ...base,
+        kind,
+        wave: oneOf(l.wave, WAVES, 'square'),
+        duty: num(l.duty, 0.5, [0.05, 0.95]),
+        detune: num(l.detune, 0, LIMITS.detune),
+      };
+    case 'noise':
+      return {
+        ...base,
+        kind,
+        color: oneOf(l.color, NOISES, 'white'),
+        rate: num(l.rate, 0, LIMITS.noiseRate),
+        trackPitch: l.trackPitch === true,
+      };
+    case 'fm': {
+      const index = num(l.index, 3, LIMITS.fmIndex);
+      return {
+        ...base,
+        kind,
+        wave: oneOf(l.wave, WAVES, 'sine'),
+        ratio: num(l.ratio, 2, LIMITS.fmRatio),
+        index,
+        indexEnd: num(l.indexEnd, index, LIMITS.fmIndex),
+        detune: num(l.detune, 0, LIMITS.detune),
+      };
+    }
+    case 'modal':
+      return {
+        ...base,
+        kind,
+        material: oneOf(l.material, MATERIALS, 'metal'),
+        decay: num(l.decay, 0.8, LIMITS.modalDecay),
+        brightness: num(l.brightness, 0.5, LIMITS.brightness),
+        detune: num(l.detune, 0, LIMITS.detune),
+      };
   }
-  if (l.kind === 'noise') {
-    return {
-      kind: 'noise',
-      color: oneOf(l.color, NOISES, 'white'),
-      level: num(l.level, 0.6, LIMITS.level),
-      rate: num(l.rate, 0, LIMITS.noiseRate),
-      trackPitch: l.trackPitch === true,
-    };
-  }
-  return null;
 }
 
 /**
  * Macht aus beliebigen Daten ein gültiges Rezept: fehlende Felder bekommen Standardwerte,
- * Zahlen werden in ihre Grenzen gezwungen. Wirft nur, wenn eine unbekannte, neuere Version kommt.
+ * Zahlen werden in ihre Grenzen gezwungen, Version 1 wird zu Version 2.
+ * Wirft nur, wenn eine unbekannte, neuere Version kommt.
  */
 export function normalizeRecipe(raw: unknown): Recipe {
   const r = obj(raw);
   if (typeof r.v === 'number' && r.v > RECIPE_VERSION) {
     throw new Error(`Recipe version ${r.v} is newer than this Blipworks version supports (${RECIPE_VERSION}).`);
   }
-  const p = obj(r.pitch);
   const f = obj(r.filter);
   const length = num(r.length, 0.3, LIMITS.length);
-  const layers = (Array.isArray(r.layers) ? r.layers : []).map(normalizeLayer).filter((l): l is Layer => l !== null);
+  const used = new Set<string>();
+  const layers = (Array.isArray(r.layers) ? r.layers : [])
+    .slice(0, MAX_LAYERS)
+    .map((l) => normalizeLayer(l, used))
+    .filter((l): l is Layer => l !== null);
+  const bits = Math.round(num(r.bitDepth, 0, LIMITS.bitDepth));
   return {
     v: RECIPE_VERSION,
     name: typeof r.name === 'string' && r.name.trim() ? r.name.trim().slice(0, 80) : 'Untitled',
@@ -160,24 +292,74 @@ export function normalizeRecipe(raw: unknown): Recipe {
     length,
     attack: num(r.attack, 0.003, [LIMITS.attack[0], Math.min(LIMITS.attack[1], length * 0.9)]),
     sustain: num(r.sustain, 0, LIMITS.sustain),
-    pitch: {
-      start: num(p.start, 440, LIMITS.freq),
-      end: num(p.end, num(p.start, 440, LIMITS.freq), LIMITS.freq),
-      jumpRatio: num(p.jumpRatio, 0, LIMITS.jumpRatio),
-      jumpAt: num(p.jumpAt, 0, [0, length]),
-      vibratoDepth: num(p.vibratoDepth, 0, LIMITS.vibratoDepth),
-      vibratoRate: num(p.vibratoRate, 0, LIMITS.vibratoRate),
-    },
-    layers: layers.length ? layers : [{ kind: 'tone', wave: 'square', duty: 0.5, level: 0.6, detune: 0 }],
+    pitch: normalizePitch(r.pitch, length),
+    layers: layers.length ? layers : [newLayer('tone', 'retro', used)],
     filter: {
       cutoff: num(f.cutoff, 20000, LIMITS.cutoff),
       cutoffEnd: f.cutoffEnd === 0 ? 0 : num(f.cutoffEnd, 0, [0, LIMITS.cutoff[1]]),
       resonance: num(f.resonance, 0, LIMITS.resonance),
     },
     drive: num(r.drive, 0, LIMITS.drive),
-    bitDepth: Math.round(num(r.bitDepth, 0, LIMITS.bitDepth)) < 2 ? 0 : Math.round(num(r.bitDepth, 0, LIMITS.bitDepth)),
+    bitDepth: bits < 2 ? 0 : bits,
     space: num(r.space, 0, LIMITS.space),
   };
+}
+
+/**
+ * Neue Ebene mit sinnvollen Startwerten für den Modus.
+ * `used` sind die schon vergebenen Kennungen (die neue wird dort eingetragen).
+ */
+export function newLayer(kind: LayerKind, mode: Mode, used: Set<string> = new Set()): Layer {
+  const id = freeId(used);
+  used.add(id);
+  const base = { id, mute: false, solo: false, env: null, pitch: null };
+  const retro = mode === 'retro';
+  switch (kind) {
+    case 'tone':
+      return { ...base, kind, level: 0.5, wave: retro ? 'square' : 'sine', duty: 0.5, detune: 0 };
+    case 'noise':
+      return { ...base, kind, level: 0.4, color: retro ? 'lfsr' : 'white', rate: retro ? 8000 : 0, trackPitch: false };
+    case 'fm':
+      return { ...base, kind, level: 0.5, wave: 'sine', ratio: 2, index: 4, indexEnd: 0.5, detune: 0 };
+    case 'modal':
+      return {
+        ...base,
+        kind,
+        level: 0.6,
+        material: 'metal',
+        decay: 0.9,
+        brightness: 0.5,
+        detune: 0,
+        // ein angeschlagener Körper klingt von selbst aus – die Hüllkurve hält nur offen
+        env: { delay: 0, attack: 0.0005, sustain: 0.9, length: 1 },
+      };
+  }
+}
+
+/** Eine Ebene ist hörbar, wenn sie nicht stumm ist und – falls irgendeine Solo hat – selbst Solo hat. */
+export function audibleLayers(r: Recipe): Layer[] {
+  const anySolo = r.layers.some((l) => l.solo && !l.mute);
+  return r.layers.filter((l) => !l.mute && (!anySolo || l.solo));
+}
+
+/** Hüllkurve, die für eine Ebene gilt. */
+export function layerEnvelope(r: Recipe, l: Layer): Envelope {
+  return l.env ?? { delay: 0, attack: r.attack, sustain: r.sustain, length: r.length };
+}
+
+/** Tonhöhenverlauf, der für eine Ebene gilt. */
+export function layerPitch(r: Recipe, l: Layer): PitchCurve {
+  return l.pitch ?? r.pitch;
+}
+
+/** Länge des Klangs ohne Hallfahne: bis die letzte hörbare Ebene verklungen ist. */
+export function soundLength(r: Recipe): number {
+  let end = 0;
+  for (const l of audibleLayers(r)) {
+    const e = layerEnvelope(r, l);
+    end = Math.max(end, e.delay + e.length);
+  }
+  return end > 0 ? end : r.length;
 }
 
 /** JSON-Text → Rezept. Wirft bei kaputtem JSON eine verständliche Meldung. */

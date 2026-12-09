@@ -4,7 +4,7 @@
  * Alles in reinem TypeScript – läuft identisch im Browser, in Node (Tests) und später im Spiel.
  */
 import type { Rng } from './rng';
-import type { NoiseColor, Wave } from './recipe';
+import type { Material, NoiseColor, Wave } from './recipe';
 
 /** PolyBLEP-Korrektur gegen Aliasing an Sprungstellen (t = Phase 0…1, dt = Phasenschritt). */
 function blep(t: number, dt: number): number {
@@ -172,3 +172,15 @@ export function reverb(input: Float32Array, sampleRate: number, size: number): F
   }
   return out;
 }
+
+/**
+ * Eigenschwingungen angeschlagener Körper: Frequenzverhältnisse zur Grundschwingung und
+ * relative Abklingzeiten. Werte angelehnt an Lehrbuchwerte (frei schwingender Stab,
+ * Marimba-Holz, Glas, Kesselpauke/Membran), für Spielzwecke gerundet.
+ */
+export const MODAL_TABLES: Record<Material, { ratios: readonly number[]; decays: readonly number[] }> = {
+  metal: { ratios: [1, 2.756, 5.404, 8.933, 13.345], decays: [1, 0.75, 0.55, 0.4, 0.3] },
+  wood: { ratios: [1, 3.984, 9.0, 14.2], decays: [1, 0.35, 0.18, 0.1] },
+  glass: { ratios: [1, 2.32, 4.25, 6.63, 9.38], decays: [1, 0.85, 0.7, 0.55, 0.45] },
+  membrane: { ratios: [1, 1.594, 2.136, 2.296, 2.653, 2.918], decays: [1, 0.7, 0.55, 0.5, 0.45, 0.4] },
+};

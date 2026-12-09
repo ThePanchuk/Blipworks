@@ -143,7 +143,7 @@
 /* Reiter und Regler */
 .bw-param-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 6px 28px;
 }
 .bw-param {
@@ -163,7 +163,91 @@
 .bw-layers {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+.bw-layer-tools {
+  gap: 6px;
+}
+.bw-tool-gap {
+  width: 6px;
+}
+.bw-layer-split {
+  display: flex;
   gap: 14px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+/* Liste wie ein XP-Listenfeld: weiß, eingelassener Rahmen */
+.bw-layerlist {
+  flex: 1 1 230px;
+  max-width: 300px;
+  border: 1px solid var(--xp-field-border);
+  background: #ffffff;
+  padding: 1px;
+  display: flex;
+  flex-direction: column;
+}
+.bw-layerrow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 3px;
+}
+.bw-layerrow.is-selected {
+  background: var(--xp-select);
+  color: #ffffff;
+}
+.bw-layerrow.is-silent .bw-layer-pick {
+  opacity: 0.55;
+  font-style: italic;
+}
+.bw-layer-pick {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 16px auto 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: default;
+}
+.bw-layer-pick:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -2px;
+}
+.bw-layer-name {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bw-layer-sum {
+  opacity: 0.8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+.bw-layerrow:not(.is-selected):hover {
+  background: #e8eefb;
+}
+.bw-layer-props {
+  flex: 999 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bw-layer-props .xp-group {
+  margin-top: 8px;
+}
+.bw-layer-props .xp-check {
+  margin-bottom: 6px;
+}
+.bw-kind-hint {
+  margin: 0 0 8px;
 }
 .bw-layer-opts {
   display: flex;

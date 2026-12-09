@@ -2,7 +2,7 @@
  * Regler-Definitionen: wie ein Schieberegler einen Wert im Rezept liest, schreibt und anzeigt.
  * Reines TypeScript, damit die Umrechnungen getestet werden können.
  */
-import type { NoiseColor, Recipe, Wave } from '../engine';
+import type { Layer, LayerKind, Material, NoiseColor, PitchCurve, Recipe, Wave } from '../engine';
 
 export interface ParamDef {
   id: string;
@@ -57,84 +57,132 @@ export function fmtTime(s: number): string {
 const fmtPct = (v: number) => `${Math.round(v * 100)}%`;
 const fmtSt = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v)} st`;
 
-export const BASIC_PARAMS: readonly ParamDef[] = [
-  {
-    id: 'pitch', label: 'Pitch', hint: 'How high the sound starts.', min: 30, max: 6000, log: true,
-    get: (r) => r.pitch.start,
-    set: (r, v) => {
-      const k = v / r.pitch.start;
-      r.pitch.start = v;
-      r.pitch.end = clamp(r.pitch.end * k, 20, 8000);
+/** Zugriff auf einen Tonhöhenverlauf (Haupt-Tonhöhe oder die eigene einer Ebene). */
+type CurveRef = (r: Recipe) => PitchCurve | null;
+/** Länge, über die sich der Verlauf erstreckt (für den Zeitpunkt des Sprungs). */
+type LenRef = (r: Recipe) => number;
+
+/** Regler für einen Tonhöhenverlauf: Pitch, Sweep, Jump und – wenn gewünscht – Vibrato. */
+function pitchParams(prefix: string, curve: CurveRef, len: LenRef, withVibrato: boolean): ParamDef[] {
+  const c = (r: Recipe) => curve(r) ?? r.pitch;
+  const defs: ParamDef[] = [
+    {
+      id: `${prefix}pitch`, label: 'Pitch', hint: 'How high the sound starts.', min: 30, max: 6000, log: true,
+      get: (r) => c(r).start,
+      set: (r, v) => {
+        const p = c(r);
+        const k = v / p.start;
+        p.start = v;
+        p.end = clamp(p.end * k, 20, 8000);
+      },
+      format: fmtHz,
     },
-    format: fmtHz,
-  },
-  {
-    id: 'sweep', label: 'Sweep', hint: 'Slides the pitch up or down over the sound (semitones).', min: -48, max: 48, step: 1,
-    get: (r) => Math.round(st12(r.pitch.end / r.pitch.start)),
-    set: (r, v) => {
-      r.pitch.end = clamp(r.pitch.start * Math.pow(2, v / 12), 20, 8000);
+    {
+      id: `${prefix}sweep`, label: 'Sweep', hint: 'Slides the pitch up or down over the sound (semitones).', min: -48, max: 48, step: 1,
+      get: (r) => Math.round(st12(c(r).end / c(r).start)),
+      set: (r, v) => {
+        const p = c(r);
+        p.end = clamp(p.start * Math.pow(2, v / 12), 20, 8000);
+      },
+      format: (v) => (Math.round(v) === 0 ? 'none' : fmtSt(v)),
+      disabled: (r) => c(r).jumpRatio > 0,
     },
-    format: (v) => (Math.round(v) === 0 ? 'none' : fmtSt(v)),
-    disabled: (r) => r.pitch.jumpRatio > 0,
-  },
-  {
-    id: 'jump', label: 'Jump', hint: 'One sudden step up, like a coin pickup. Turns the sweep off.', min: 0, max: 24, step: 1,
-    get: (r) => (r.pitch.jumpRatio > 0 ? Math.round(st12(r.pitch.jumpRatio)) : 0),
-    set: (r, v) => {
-      if (v <= 0) {
-        r.pitch.jumpRatio = 0;
-        return;
-      }
-      r.pitch.jumpRatio = Math.pow(2, v / 12);
-      if (r.pitch.jumpAt <= 0 || r.pitch.jumpAt >= r.length) r.pitch.jumpAt = r.length * 0.2;
+    {
+      id: `${prefix}jump`, label: 'Jump', hint: 'One sudden step up, like a coin pickup. Turns the sweep off.', min: 0, max: 24, step: 1,
+      get: (r) => (c(r).jumpRatio > 0 ? Math.round(st12(c(r).jumpRatio)) : 0),
+      set: (r, v) => {
+        const p = c(r);
+        if (v <= 0) {
+          p.jumpRatio = 0;
+          return;
+        }
+        p.jumpRatio = Math.pow(2, v / 12);
+        const L = len(r);
+        if (p.jumpAt <= 0 || p.jumpAt >= L) p.jumpAt = L * 0.2;
+      },
+      format: (v) => (v <= 0 ? 'off' : fmtSt(v)),
     },
-    format: (v) => (v <= 0 ? 'off' : fmtSt(v)),
-  },
-  {
-    id: 'length', label: 'Length', hint: 'How long the sound lasts (without the room echo).', min: 0.02, max: 4, log: true,
-    get: (r) => r.length,
-    set: (r, v) => {
-      const k = v / r.length;
-      r.length = v;
-      r.pitch.jumpAt *= k;
+  ];
+  if (!withVibrato) return defs;
+  return [
+    ...defs,
+    {
+      id: `${prefix}vibrato`, label: 'Vibrato', hint: 'Wobbles the pitch (depth in semitones).', min: 0, max: 12, step: 0.1,
+      get: (r) => c(r).vibratoDepth,
+      set: (r, v) => {
+        const p = c(r);
+        p.vibratoDepth = v;
+        if (v > 0 && p.vibratoRate === 0) p.vibratoRate = 8;
+      },
+      format: (v) => (v <= 0 ? 'off' : `${v.toFixed(1)} st`),
     },
-    format: fmtTime,
-  },
-  {
-    id: 'attack', label: 'Attack', hint: 'Fade-in time: short is snappy, long is soft.', min: 0.0005, max: 1, log: true,
-    get: (r) => r.attack,
-    set: (r, v) => {
-      r.attack = v;
+    {
+      id: `${prefix}vibratoRate`, label: 'Wobble speed', hint: 'How fast the vibrato wobbles.', min: 0, max: 40, step: 0.5,
+      get: (r) => c(r).vibratoRate,
+      set: (r, v) => {
+        c(r).vibratoRate = v;
+      },
+      format: (v) => `${v.toFixed(1)} Hz`,
+      disabled: (r) => c(r).vibratoDepth <= 0,
     },
-    format: fmtTime,
-  },
-  {
-    id: 'hold', label: 'Hold', hint: 'How much of the sound stays at full volume before it fades.', min: 0, max: 0.9, step: 0.01,
-    get: (r) => r.sustain,
-    set: (r, v) => {
-      r.sustain = v;
+  ];
+}
+
+/** Zugriff auf eine Hüllkurve (Haupt-Hüllkurve oder die eigene einer Ebene). */
+type EnvRef = (r: Recipe) => { attack: number; sustain: number; length: number; delay?: number };
+
+function envParams(prefix: string, env: EnvRef, curve: CurveRef, withDelay: boolean): ParamDef[] {
+  const defs: ParamDef[] = [
+    {
+      id: `${prefix}length`, label: 'Length', hint: 'How long the sound lasts (without the room echo).', min: 0.02, max: 4, log: true,
+      get: (r) => env(r).length,
+      set: (r, v) => {
+        const e = env(r);
+        const k = v / e.length;
+        e.length = v;
+        const p = curve(r);
+        if (p) p.jumpAt *= k;
+      },
+      format: fmtTime,
     },
-    format: fmtPct,
-  },
-  {
-    id: 'vibrato', label: 'Vibrato', hint: 'Wobbles the pitch (depth in semitones).', min: 0, max: 12, step: 0.1,
-    get: (r) => r.pitch.vibratoDepth,
-    set: (r, v) => {
-      r.pitch.vibratoDepth = v;
-      if (v > 0 && r.pitch.vibratoRate === 0) r.pitch.vibratoRate = 8;
+    {
+      id: `${prefix}attack`, label: 'Attack', hint: 'Fade-in time: short is snappy, long is soft.', min: 0.0005, max: 1, log: true,
+      get: (r) => env(r).attack,
+      set: (r, v) => {
+        env(r).attack = v;
+      },
+      format: fmtTime,
     },
-    format: (v) => (v <= 0 ? 'off' : `${v.toFixed(1)} st`),
-  },
-  {
-    id: 'vibratoRate', label: 'Wobble speed', hint: 'How fast the vibrato wobbles.', min: 0, max: 40, step: 0.5,
-    get: (r) => r.pitch.vibratoRate,
-    set: (r, v) => {
-      r.pitch.vibratoRate = v;
+    {
+      id: `${prefix}hold`, label: 'Hold', hint: 'How much of the sound stays at full volume before it fades.', min: 0, max: 0.9, step: 0.01,
+      get: (r) => env(r).sustain,
+      set: (r, v) => {
+        env(r).sustain = v;
+      },
+      format: fmtPct,
     },
-    format: (v) => `${v.toFixed(1)} Hz`,
-    disabled: (r) => r.pitch.vibratoDepth <= 0,
-  },
-];
+  ];
+  if (!withDelay) return defs;
+  return [
+    {
+      id: `${prefix}delay`, label: 'Delay', hint: 'Waits this long before the layer starts.', min: 0, max: 2, step: 0.005,
+      get: (r) => env(r).delay ?? 0,
+      set: (r, v) => {
+        const e = env(r);
+        if (e.delay !== undefined) e.delay = v;
+      },
+      format: (v) => (v <= 0 ? 'none' : fmtTime(v)),
+    },
+    ...defs,
+  ];
+}
+
+/** Basics-Reiter: Haupt-Tonhöhe und Haupt-Hüllkurve. Reihenfolge = Anzeige in zwei Spalten. */
+export const BASIC_PARAMS: readonly ParamDef[] = (() => {
+  const [pitch, sweep, jump, vibrato, vibratoRate] = pitchParams('', (r) => r.pitch, (r) => r.length, true);
+  const [length, attack, hold] = envParams('', (r) => r, (r) => r.pitch, false);
+  return [pitch, sweep, jump, length, attack, hold, vibrato, vibratoRate];
+})();
 
 export const EFFECT_PARAMS: readonly ParamDef[] = [
   {
@@ -189,9 +237,13 @@ export const EFFECT_PARAMS: readonly ParamDef[] = [
   },
 ];
 
-/** Regler einer einzelnen Ebene (Index i). */
+/** Regler einer einzelnen Ebene (Index i): Lautstärke und die Klangquelle. */
 export function layerParams(r: Recipe, i: number): ParamDef[] {
   const l = r.layers[i];
+  const at = <K extends Layer['kind']>(x: Recipe, kind: K) => {
+    const y = x.layers[i];
+    return y && y.kind === kind ? (y as Extract<Layer, { kind: K }>) : null;
+  };
   const level: ParamDef = {
     id: `layer${i}-level`, label: 'Level', hint: 'Volume of this layer.', min: 0, max: 1, step: 0.01,
     get: (x) => x.layers[i]?.level ?? 0,
@@ -200,38 +252,130 @@ export function layerParams(r: Recipe, i: number): ParamDef[] {
     },
     format: fmtPct,
   };
-  if (!l || l.kind === 'tone') {
-    return [
-      level,
-      {
-        id: `layer${i}-detune`, label: 'Detune', hint: 'Shifts this layer against the main pitch (semitones).', min: -24, max: 24, step: 1,
-        get: (x) => {
-          const t = x.layers[i];
-          return t && t.kind === 'tone' ? t.detune : 0;
-        },
-        set: (x, v) => {
-          const t = x.layers[i];
-          if (t && t.kind === 'tone') t.detune = v;
-        },
-        format: (v) => (Math.round(v) === 0 ? 'none' : fmtSt(v)),
-      },
-    ];
-  }
-  return [
-    level,
-    {
-      id: `layer${i}-grain`, label: 'Grain', hint: 'Lower values make the noise coarser and deeper.', min: 200, max: 44100, log: true,
-      get: (x) => {
-        const n = x.layers[i];
-        return n && n.kind === 'noise' && n.rate > 0 ? n.rate : 44100;
-      },
-      set: (x, v) => {
-        const n = x.layers[i];
-        if (n && n.kind === 'noise') n.rate = v >= 44000 ? 0 : v;
-      },
-      format: (v) => (v >= 44000 ? 'fine' : fmtHz(v)),
+  const detune: ParamDef = {
+    id: `layer${i}-detune`, label: 'Detune', hint: 'Shifts this layer against the pitch (semitones).', min: -24, max: 24, step: 1,
+    get: (x) => {
+      const y = x.layers[i];
+      return y && 'detune' in y ? y.detune : 0;
     },
-  ];
+    set: (x, v) => {
+      const y = x.layers[i];
+      if (y && 'detune' in y) y.detune = v;
+    },
+    format: (v) => (Math.round(v) === 0 ? 'none' : fmtSt(v)),
+  };
+  if (!l) return [level];
+  switch (l.kind) {
+    case 'tone':
+      return [level, detune];
+    case 'noise':
+      return [
+        level,
+        {
+          id: `layer${i}-grain`, label: 'Grain', hint: 'Lower values make the noise coarser and deeper.', min: 200, max: 44100, log: true,
+          get: (x) => {
+            const n = at(x, 'noise');
+            return n && n.rate > 0 ? n.rate : 44100;
+          },
+          set: (x, v) => {
+            const n = at(x, 'noise');
+            if (n) n.rate = v >= 44000 ? 0 : v;
+          },
+          format: (v) => (v >= 44000 ? 'fine' : fmtHz(v)),
+        },
+      ];
+    case 'fm':
+      return [
+        level,
+        detune,
+        {
+          id: `layer${i}-ratio`, label: 'Ratio', hint: 'Modulator speed against the tone. Whole numbers sound musical, odd values metallic.', min: 0.25, max: 16, log: true,
+          get: (x) => at(x, 'fm')?.ratio ?? 1,
+          set: (x, v) => {
+            const f = at(x, 'fm');
+            if (f) f.ratio = v;
+          },
+          format: (v) => `${v.toFixed(2)} : 1`,
+        },
+        {
+          id: `layer${i}-index`, label: 'Depth', hint: 'How strongly the tone is bent at the start – more is brighter and harsher.', min: 0, max: 30, step: 0.1,
+          get: (x) => at(x, 'fm')?.index ?? 0,
+          set: (x, v) => {
+            const f = at(x, 'fm');
+            if (f) f.index = v;
+          },
+          format: (v) => v.toFixed(1),
+        },
+        {
+          id: `layer${i}-indexEnd`, label: 'Depth at end', hint: 'Depth at the end of the layer – lower makes the sound mellow out.', min: 0, max: 30, step: 0.1,
+          get: (x) => at(x, 'fm')?.indexEnd ?? 0,
+          set: (x, v) => {
+            const f = at(x, 'fm');
+            if (f) f.indexEnd = v;
+          },
+          format: (v) => v.toFixed(1),
+        },
+      ];
+    case 'modal':
+      return [
+        level,
+        detune,
+        {
+          id: `layer${i}-decay`, label: 'Ring time', hint: 'How long the struck object rings.', min: 0.02, max: 6, log: true,
+          get: (x) => at(x, 'modal')?.decay ?? 1,
+          set: (x, v) => {
+            const m = at(x, 'modal');
+            if (m) m.decay = v;
+          },
+          format: fmtTime,
+        },
+        {
+          id: `layer${i}-bright`, label: 'Brightness', hint: 'Dull or bright: how loud the high overtones ring.', min: 0, max: 1, step: 0.01,
+          get: (x) => at(x, 'modal')?.brightness ?? 0.5,
+          set: (x, v) => {
+            const m = at(x, 'modal');
+            if (m) m.brightness = v;
+          },
+          format: fmtPct,
+        },
+      ];
+  }
+}
+
+/** Regler für die eigene Hüllkurve einer Ebene (nur sinnvoll, wenn sie eine hat). */
+export function layerEnvParams(i: number): ParamDef[] {
+  const fallback = { delay: 0, attack: 0.003, sustain: 0, length: 0.3 };
+  return envParams(
+    `layer${i}-env-`,
+    (r) => r.layers[i]?.env ?? fallback,
+    (r) => r.layers[i]?.pitch ?? null,
+    true,
+  );
+}
+
+/** Regler für den eigenen Tonhöhenverlauf einer Ebene. */
+export function layerPitchParams(i: number): ParamDef[] {
+  return pitchParams(
+    `layer${i}-pitch-`,
+    (r) => r.layers[i]?.pitch ?? null,
+    (r) => r.layers[i]?.env?.length ?? r.length,
+    true,
+  );
+}
+
+export const LAYER_KIND_LABEL: Record<LayerKind, string> = { tone: 'Tone', noise: 'Noise', fm: 'FM', modal: 'Modal' };
+export const LAYER_KIND_HINT: Record<LayerKind, string> = {
+  tone: 'A plain wave: beeps, blips, chiptune voices.',
+  noise: 'Hiss and rumble: explosions, wind, steam, hits.',
+  fm: 'Frequency modulation: bells, metal, zaps and growls.',
+  modal: 'A struck object that rings out: metal, wood, glass or drum skin.',
+};
+
+/** Anzeigename einer Ebene, z. B. „Noise 2“ (gezählt je Art). */
+export function layerName(r: Recipe, i: number): string {
+  const kind = r.layers[i].kind;
+  const n = r.layers.slice(0, i + 1).filter((l) => l.kind === kind).length;
+  return `${LAYER_KIND_LABEL[kind]} ${n}`;
 }
 
 export const WAVE_OPTIONS: readonly { value: Wave; label: string }[] = [
@@ -251,4 +395,11 @@ export const NOISE_OPTIONS: readonly { value: NoiseColor; label: string }[] = [
   { value: 'white', label: 'White' },
   { value: 'pink', label: 'Pink' },
   { value: 'lfsr', label: '8-bit' },
+];
+
+export const MATERIAL_OPTIONS: readonly { value: Material; label: string }[] = [
+  { value: 'metal', label: 'Metal' },
+  { value: 'wood', label: 'Wood' },
+  { value: 'glass', label: 'Glass' },
+  { value: 'membrane', label: 'Drum skin' },
 ];

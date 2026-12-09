@@ -8,10 +8,13 @@ import {
   cloneRecipe,
   freshSeed,
   generate,
+  MAX_LAYERS,
   mutate,
+  newLayer,
   normalizeRecipe,
   presetRecipe,
   type CategoryId,
+  type LayerKind,
   type Mode,
   type Recipe,
 } from '../engine';
@@ -25,6 +28,8 @@ export interface AppState {
   past: Recipe[];
   future: Recipe[];
   tab: TabId;
+  /** Gewählte Ebene im Layers-Reiter (Oberflächenzustand, nicht im Rückgängig-Verlauf). */
+  layer: string | null;
 }
 
 const HISTORY_LIMIT = 100;
@@ -45,7 +50,7 @@ export class SoundStore {
   ) {
     const counter = init.counter ?? 1;
     const recipe = init.recipe ?? { ...presetRecipe('coin', 'retro'), name: soundName('coin', counter) };
-    this.state = { recipe, counter, past: [], future: [], tab: 'basics' };
+    this.state = { recipe, counter, past: [], future: [], tab: 'basics', layer: recipe.layers[0]?.id ?? null };
   }
 
   getState = (): AppState => this.state;
@@ -154,5 +159,75 @@ export class SoundStore {
 
   setTab(tab: TabId): void {
     if (tab !== this.state.tab) this.set({ tab });
+  }
+
+  // ------------------------------------------------------------------ Ebenen
+
+  /** Gewählte Ebene – fällt auf die erste zurück, wenn die gewählte nicht (mehr) existiert. */
+  get selectedLayer(): string | null {
+    const { layer, recipe } = this.state;
+    return recipe.layers.some((l) => l.id === layer) ? layer : (recipe.layers[0]?.id ?? null);
+  }
+
+  selectLayer(id: string): void {
+    if (id !== this.state.layer) this.set({ layer: id });
+  }
+
+  get canAddLayer(): boolean {
+    return this.state.recipe.layers.length < MAX_LAYERS;
+  }
+
+  addLayer(kind: LayerKind): void {
+    if (!this.canAddLayer) return;
+    const used = new Set(this.state.recipe.layers.map((l) => l.id));
+    const layer = newLayer(kind, this.state.recipe.mode, used);
+    this.edit((d) => void d.layers.push(layer));
+    this.set({ layer: layer.id });
+  }
+
+  duplicateLayer(id: string): void {
+    const r = this.state.recipe;
+    const i = r.layers.findIndex((l) => l.id === id);
+    if (i < 0 || !this.canAddLayer) return;
+    const used = new Set(r.layers.map((l) => l.id));
+    const fresh = newLayer('tone', r.mode, used).id;
+    const copy = { ...structuredClone(r.layers[i]), id: fresh, solo: false };
+    this.edit((d) => void d.layers.splice(i + 1, 0, copy));
+    this.set({ layer: fresh });
+  }
+
+  /** Löscht eine Ebene; die letzte verbleibende bleibt immer stehen. */
+  removeLayer(id: string): void {
+    const layers = this.state.recipe.layers;
+    const i = layers.findIndex((l) => l.id === id);
+    if (i < 0 || layers.length <= 1) return;
+    const next = layers[i + 1] ?? layers[i - 1];
+    this.edit((d) => void d.layers.splice(i, 1));
+    this.set({ layer: next.id });
+  }
+
+  moveLayer(id: string, dir: -1 | 1): void {
+    const layers = this.state.recipe.layers;
+    const i = layers.findIndex((l) => l.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= layers.length) return;
+    this.edit((d) => {
+      const [l] = d.layers.splice(i, 1);
+      d.layers.splice(j, 0, l);
+    });
+  }
+
+  toggleMute(id: string): void {
+    this.edit((d) => {
+      const l = d.layers.find((x) => x.id === id);
+      if (l) l.mute = !l.mute;
+    });
+  }
+
+  toggleSolo(id: string): void {
+    this.edit((d) => {
+      const l = d.layers.find((x) => x.id === id);
+      if (l) l.solo = !l.solo;
+    });
   }
 }

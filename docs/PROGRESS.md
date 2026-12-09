@@ -87,5 +87,31 @@ Nutzerwunsch: **auch die Symbole im XP-Stil, allgemein alles an Windows XP orien
 - Details-Kasten mit großem Kategorie-Symbol, Sprechblase mit Zipfel und Info-Symbol,
   Fehlermeldungen mit Warn-Symbol, Fensterrahmen mit dunkler Außenkante.
 
-Nächster Schritt: Feedback des Nutzers, dann Etappe 3 (Ebenen hinzufügen/löschen, Stumm/Solo,
-eigene Hüllkurve je Ebene, FM und Modal).
+## Etappe 3 – Ebenen (2026-12-09) ✔
+
+- **Rezept Version 2** (`src/engine/recipe.ts`): jede Ebene hat Kennung, Lautstärke, Stumm/Solo und
+  optional eigene Hüllkurve (`env`: Verzögerung, Anstieg, Halten, Länge) und eigenen Tonhöhenverlauf
+  (`pitch`); `null` = folgt den Hauptwerten aus *Basics*. Höchstens 8 Ebenen. Version-1-Rezepte und
+  alte Sitzungen werden beim Einlesen automatisch umgewandelt.
+- **Zwei neue Ebenenarten:**
+  - *FM* – Träger (Welle wählbar) wird von einem Modulator verbogen; Verhältnis, Tiefe am Anfang und
+    am Ende (der Klang wird mit der Zeit weicher). Für Glocken, Metall, Zaps, Knurren.
+  - *Modal* – angeschlagener Körper aus abklingenden Eigenschwingungen; Material Metall, Holz, Glas
+    oder Trommelfell, Nachklingzeit, Helligkeit. Klingt von selbst aus.
+- **Engine:** jede hörbare Ebene läuft durch ihre eigene Hüllkurve, dann Summe → Filter →
+  Sättigung → Bittiefe → Hall. Die Klanglänge reicht bis zum Ende der letzten hörbaren Ebene
+  (`soundLength`). Solo: sobald eine Ebene Solo hat, klingen nur die Solo-Ebenen.
+- **Layers-Reiter neu** im XP-Stil: Werkzeugzeile (*Add layer ▾* als Aufklappknopf mit
+  Ebenen-Symbolen, *Duplicate*, *Delete*, Pfeile hoch/runter, Zähler „4 of 8 layers“), weißes
+  Listenfeld mit Symbol, Name, Kurzinfo und kleinen M/S-Umschaltknöpfen, darunter bzw. daneben die
+  Eigenschaften der gewählten Ebene in drei Gruppen: Quelle, *Pitch* (Häkchen „Own pitch“),
+  *Envelope* (Häkchen „Own envelope and start delay“). Stumme Ebenen erscheinen blass und kursiv.
+- Neue XP-Symbole: Ton, Rauschen, FM, Modal (Glocke), Hinzufügen, Duplizieren, Löschen, Pfeile.
+- Alle Ebenen-Aktionen sind rückgängig machbar; die Auswahl selbst nicht (Oberflächenzustand).
+- **78 Tests** grün (neu: Umwandlung v1→v2, jede Ebenenart klingt, Modal klingt aus, FM-Tiefe macht
+  heller, Stumm/Solo, Verzögerung, eigene Tonhöhe, Store-Aktionen, Regler je Art), Typprüfung und
+  Build sauber. Im Browser geprüft: Aufklappmenü mit Tastatur, Solo-Darstellung, eigene Hüllkurve,
+  Rückgängig, schmale und breite Ansicht, Symbol-Prüfseite.
+
+Nächster Schritt: Feedback des Nutzers (bitte vor allem FM- und Modal-Ebenen anhören), dann
+Etappe 4.
