@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blipworks preview</title>
+<style>body{margin:0}</style>
+<script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+class DCLogic {
+  constructor(p) { this.props = p || {}; }
+  setState(x) { this.state = Object.assign({}, this.state, typeof x === 'function' ? x(this.state) : x); if (this.__render) this.__render(); }
+  forceUpdate() { if (this.__render) this.__render(); }
+}
+const SVG = 'http://www.w3.org/2000/svg';
+const CAPTURE = location.hash.includes('figmacapture') || location.search.includes('flat');
+function get(path, scope) {
+  path = path.trim();
+  if (path === 'true') return true; if (path === 'false') return false;
+  if (/^-?\d/.test(path)) return +path;
+  return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), scope);
+}
+function interp(str, scope) {
+  const m = str.match(/^\{\{\s*([^}]+?)\s*\}\}$/);
+  if (m) return get(m[1], scope);
+  return str.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, p) => { const v = get(p, scope); return v == null ? '' : v; });
+}
+function renderNode(node, scope, out) {
+  if (node.nodeType === 3) { out.appendChild(document.createTextNode(interp(node.nodeValue, scope))); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.localName;
+  if (tag === 'sc-for') {
+    const list = interp(node.getAttribute('list'), scope) || [], as = node.getAttribute('as');
+    list.forEach((it, i) => { const s = Object.create(scope); s[as] = it; s.$index = i; node.childNodes.forEach(c => renderNode(c, s, out)); });
+    return;
+  }
+  if (tag === 'sc-if') { if (interp(node.getAttribute('value'), scope)) node.childNodes.forEach(c => renderNode(c, scope, out)); return; }
+  if (CAPTURE && tag === 'input' && node.getAttribute('type') === 'range') {
+    const st = interp(node.getAttribute('style') || '', scope), acc = (st.match(/accent-color:\s*([^;]+)/) || [])[1] || '#888';
+    const w = (st.match(/(?:^|;)\s*width:\s*([^;]+)/) || [])[1] || '100%', val = +interp(node.getAttribute('value'), scope) || 0;
+    const box = document.createElement('div');
+    box.style.cssText = 'position:relative;height:18px;width:' + w;
+    box.innerHTML = '<div style="position:absolute;left:0;right:0;top:7px;height:4px;border-radius:2px;background:rgba(140,150,170,.35)"></div>' +
+      '<div style="position:absolute;left:0;top:7px;height:4px;border-radius:2px;width:' + val + '%;background:' + acc + '"></div>' +
+      '<div style="position:absolute;top:1px;width:16px;height:16px;border-radius:50%;left:calc(' + val + '% - 8px);background:' + acc + '"></div>';
+    out.appendChild(box); return;
+  }
+  const el = node.namespaceURI === SVG ? document.createElementNS(SVG, tag) : document.createElement(tag);
+  for (const a of node.attributes) {
+    const n = a.name, v = interp(a.value, scope);
+    if (n.startsWith('on')) { let ev = n.slice(2); if (ev === 'change') ev = 'change'; if (typeof v === 'function') el.addEventListener(ev, v); continue; }
+    el.setAttribute(n, v == null ? '' : String(v));
+    if (n === 'value' && tag === 'input') el.value = v;
+  }
+  node.childNodes.forEach(c => renderNode(c, scope, el));
+  out.appendChild(el);
+}
+(async () => {
+  const name = new URLSearchParams(location.search).get('b') || 'Main';
+  const txt = await (await fetch('canvas/project/' + name + '.dc.html')).text();
+  const doc = new DOMParser().parseFromString(txt, 'text/html');
+  document.title = doc.title;
+  const xdc = doc.querySelector('x-dc');
+  const helmet = xdc.querySelector('helmet');
+  if (helmet) helmet.childNodes.forEach(c => { if (c.nodeType === 1) document.head.appendChild(document.importNode(c, true)); });
+  const code = doc.querySelector('script[data-dc-script]').textContent;
+  const Comp = new Function('DCLogic', code + '\nreturn Component;')(DCLogic);
+  const c = new Comp({});
+  const startTab = new URLSearchParams(location.search).get('tab');
+  if (startTab) c.state = Object.assign({}, c.state, { tab: startTab });
+  const root = document.getElementById('root');
+  c.__render = () => {
+    const frag = document.createDocumentFragment(), vals = c.renderVals();
+    xdc.childNodes.forEach(n => { if (n.nodeType === 1 && n.localName === 'helmet') return; renderNode(n, vals, frag); });
+    root.replaceChildren(frag);
+  };
+  c.__render();
+  if (c.componentDidMount) c.componentDidMount();
+})();
+</script>
+</body>
+</html>

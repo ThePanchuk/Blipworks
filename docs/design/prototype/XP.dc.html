@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blipworks – XP</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#3A6EA5}
+a{color:#0046D5}a:hover{color:#0B3DA8}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:1px dotted #000000;outline-offset:-4px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:#F4F3EE;border:1px solid #9D9C99;border-radius:2px;box-shadow:inset 1px 1px #C1C1BC}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:21px;margin-top:-10px;border:1px solid #2F5D9E;border-radius:2px 2px 5px 5px;background:linear-gradient(#FFFFFF,#E3E2DB);box-shadow:inset 0 -2px #59C64E}
+input[type=range]::-moz-range-track{height:4px;background:#F4F3EE;border:1px solid #9D9C99;border-radius:2px}
+input[type=range]::-moz-range-thumb{width:9px;height:19px;border:1px solid #2F5D9E;border-radius:2px 2px 5px 5px;background:linear-gradient(#FFFFFF,#E3E2DB)}
+input[type=range]:focus-visible{outline:1px dotted #000000}
+</style>
+</helmet>
+<div style="min-height: 800px; background: #3A6EA5; box-sizing: border-box; padding: 22px; font-family: Tahoma, Verdana, 'Segoe UI', sans-serif; font-size: 12px; color: #000000; display: flex">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; border: 3px solid #0831D9; border-top: 0; border-radius: 8px 8px 0 0; background: #ECE9D8; box-shadow: 4px 6px 18px rgba(0, 0, 0, 0.45); overflow: hidden">
+<div style="height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 5px 0 8px; background: linear-gradient(180deg, #0997FF 0%, #0053EE 8%, #0050EE 40%, #0066FF 88%, #0066FF 93%, #005BFF 95%, #003DD7 96%, #003DD7 100%); color: #FFFFFF">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="2" fill="#FFB000" stroke="#8A4B00"></rect><path d="M3 8h2l1.5-4 3 8 1.5-4h2" fill="none" stroke="#5A2E00" stroke-width="1.6" stroke-linejoin="round"></path></svg>
+<span style="flex: 1; font-family: 'Trebuchet MS', Tahoma, sans-serif; font-weight: 700; font-size: 13px; text-shadow: 1px 1px #0F1089; white-space: nowrap; overflow: hidden">Blipworks - {{name}}.blip</span>
+<button aria-label="Minimize" style="width: 21px; height: 21px; padding: 0; border: 1px solid #FFFFFF; border-radius: 3px; background: linear-gradient(#3C8CF3, #2463DE 60%, #1D51C7); display: flex; align-items: flex-end; justify-content: center"><span style="width: 7px; height: 3px; background: #FFFFFF; margin-bottom: 4px"></span></button>
+<button aria-label="Maximize" style="width: 21px; height: 21px; padding: 0; border: 1px solid #FFFFFF; border-radius: 3px; background: linear-gradient(#3C8CF3, #2463DE 60%, #1D51C7); display: flex; align-items: center; justify-content: center"><span style="width: 9px; height: 7px; border: 1px solid #FFFFFF; border-top-width: 3px"></span></button>
+<button aria-label="Close" style="width: 21px; height: 21px; padding: 0; border: 1px solid #FFFFFF; border-radius: 3px; background: linear-gradient(#E97458, #D2491F 60%, #B9330F); display: flex; align-items: center; justify-content: center">
+<svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><path d="M1.5 1.5l8 8M9.5 1.5l-8 8" stroke="#FFFFFF" stroke-width="2"></path></svg></button>
+</div>
+<nav aria-label="Menu" style="display: flex; gap: 2px; padding: 2px 4px; border-bottom: 1px solid #D4D0C8">
+<button style="border: 0; background: transparent; padding: 3px 7px"><u>F</u>ile</button>
+<button style="border: 0; background: transparent; padding: 3px 7px"><u>E</u>dit</button>
+<button style="border: 0; background: transparent; padding: 3px 7px"><u>S</u>ound</button>
+<button style="border: 0; background: transparent; padding: 3px 7px"><u>T</u>ools</button>
+<button style="border: 0; background: transparent; padding: 3px 7px"><u>H</u>elp</button>
+</nav>
+<div role="toolbar" aria-label="Main toolbar" style="display: flex; align-items: center; gap: 2px; padding: 3px 6px; border-bottom: 1px solid #D4D0C8; flex-wrap: wrap">
+<button onClick="{{play}}" style="display: flex; align-items: center; gap: 5px; border: 1px solid transparent; border-radius: 3px; background: transparent; padding: 4px 8px">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#2FA82F" stroke="#16661A"></circle><path d="M8.5 6.5v9l7-4.5z" fill="#FFFFFF"></path></svg>Play</button>
+<button onClick="{{gen}}" style="display: flex; align-items: center; gap: 5px; border: 1px solid transparent; border-radius: 3px; background: transparent; padding: 4px 8px">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="2" width="18" height="18" rx="4" fill="#FFFFFF" stroke="#4A6FB5"></rect><circle cx="7" cy="7" r="1.8" fill="#C8102E"></circle><circle cx="11" cy="11" r="1.8" fill="#C8102E"></circle><circle cx="15" cy="15" r="1.8" fill="#C8102E"></circle></svg>Generate</button>
+<button onClick="{{mut}}" style="display: flex; align-items: center; gap: 5px; border: 1px solid transparent; border-radius: 3px; background: transparent; padding: 4px 8px">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 18L14 8" stroke="#6B4A1E" stroke-width="2.5" stroke-linecap="round"></path><path d="M16 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#F2B705" stroke="#B07D00" stroke-width="0.6"></path></svg>Mutate</button>
+<span aria-hidden="true" style="width: 1px; height: 24px; background: #C5C2B2; margin: 0 6px; box-shadow: 1px 0 #FFFFFF"></span>
+<button onClick="{{doExport}}" style="display: flex; align-items: center; gap: 5px; border: 1px solid transparent; border-radius: 3px; background: transparent; padding: 4px 8px">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="2" width="16" height="18" rx="1" fill="#3C64C8" stroke="#1E3A8A"></rect><rect x="6" y="2" width="10" height="6" fill="#FFFFFF"></rect><rect x="6" y="12" width="10" height="7" fill="#DDE6F8"></rect></svg>Export...</button>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+<aside aria-label="Sound tasks" style="flex: 1 1 220px; max-width: 250px; box-sizing: border-box; padding: 12px 10px; background: linear-gradient(180deg, #7BA2E7, #6375D6); display: flex; flex-direction: column; gap: 12px">
+<div style="border-radius: 4px 4px 0 0; overflow: hidden">
+<div style="padding: 5px 10px; background: linear-gradient(90deg, #FFFFFF, #C6D3F7); color: #215DC6; font-weight: 700">Sound tasks</div>
+<div style="background: #D6DFF7; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px">
+<button onClick="{{gen}}" style="border: 0; background: transparent; color: #0B3DA8; text-align: left; padding: 2px 0">Generate a new sound</button>
+<button onClick="{{mut}}" style="border: 0; background: transparent; color: #0B3DA8; text-align: left; padding: 2px 0">Mutate this sound</button>
+<button onClick="{{doExport}}" style="border: 0; background: transparent; color: #0B3DA8; text-align: left; padding: 2px 0">Export to game folder</button>
+</div>
+</div>
+<div style="border-radius: 4px 4px 0 0; overflow: hidden">
+<div style="padding: 5px 10px; background: linear-gradient(90deg, #FFFFFF, #C6D3F7); color: #215DC6; font-weight: 700">Sound library</div>
+<div style="background: #D6DFF7; padding: 6px; display: flex; flex-direction: column; gap: 1px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="8">
+<button onClick="{{c.pick}}" aria-pressed="{{c.active}}" style="border: 1px solid transparent; background: {{c.bg}}; color: {{c.fg}}; text-align: left; padding: 3px 6px; border-radius: 2px; display: flex; justify-content: space-between; gap: 6px"><span>{{c.label}}</span><span style="opacity: 0.75">{{c.hint}}</span></button>
+</sc-for>
+</div>
+</div>
+<div style="border-radius: 4px 4px 0 0; overflow: hidden">
+<div style="padding: 5px 10px; background: linear-gradient(90deg, #FFFFFF, #C6D3F7); color: #215DC6; font-weight: 700">Details</div>
+<div style="background: #D6DFF7; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px">
+<span style="font-weight: 700">{{name}}</span>
+<span>Category: {{catLabel}}</span>
+<span>Style: {{modeName}}</span>
+<span>Length: {{dur}} s</span>
+</div>
+</div>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px">
+<div role="radiogroup" aria-label="Sound style" style="position: relative; border: 1px solid #D0D0BF; border-radius: 4px; padding: 14px 12px 10px; display: flex; align-items: center; gap: 22px; flex-wrap: wrap">
+<span aria-hidden="true" style="position: absolute; top: -8px; left: 8px; background: #ECE9D8; padding: 0 4px; color: #0046D5">Sound style</span>
+<button role="radio" aria-checked="{{isRetro}}" onClick="{{setRetro}}" style="border: 0; background: transparent; padding: 2px; display: flex; align-items: center; gap: 6px">
+<span style="width: 13px; height: 13px; border-radius: 50%; border: 1px solid #1C5180; background: linear-gradient(135deg, #DCDCD7, #FFFFFF); display: flex; align-items: center; justify-content: center"><sc-if value="{{isRetro}}" hint-placeholder-val="{{true}}"><span style="width: 5px; height: 5px; border-radius: 50%; background: #21A121"></span></sc-if></span>Retro 8-bit</button>
+<button role="radio" aria-checked="{{isReal}}" onClick="{{setReal}}" style="border: 0; background: transparent; padding: 2px; display: flex; align-items: center; gap: 6px">
+<span style="width: 13px; height: 13px; border-radius: 50%; border: 1px solid #1C5180; background: linear-gradient(135deg, #DCDCD7, #FFFFFF); display: flex; align-items: center; justify-content: center"><sc-if value="{{isReal}}" hint-placeholder-val="{{false}}"><span style="width: 5px; height: 5px; border-radius: 50%; background: #21A121"></span></sc-if></span>Realistic</button>
+<span style="color: #4D4D4D">{{modeNote}}</span>
+</div>
+<section aria-label="Preview" style="position: relative; border: 1px solid #D0D0BF; border-radius: 4px; padding: 14px 12px 12px; display: flex; flex-direction: column; gap: 10px">
+<span aria-hidden="true" style="position: absolute; top: -8px; left: 8px; background: #ECE9D8; padding: 0 4px; color: #0046D5">Preview</span>
+<div style="border: 2px solid; border-color: #7F9DB9 #FFFFFF #FFFFFF #7F9DB9; background: #000000; padding: 8px">
+<svg viewBox="0 0 600 100" preserveAspectRatio="none" style="width: 100%; height: 200px; display: block" role="img" aria-label="Waveform of the current sound">
+<line x1="0" y1="25" x2="600" y2="25" stroke="#0B3B0B" stroke-width="1"></line>
+<line x1="0" y1="50" x2="600" y2="50" stroke="#146314" stroke-width="1"></line>
+<line x1="0" y1="75" x2="600" y2="75" stroke="#0B3B0B" stroke-width="1"></line>
+<path d="{{wavePath}}" fill="#3CFF3C"></path>
+</svg>
+</div>
+<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+<button onClick="{{play}}" style="min-width: 86px; min-height: 26px; border: 1px solid #003C74; border-radius: 3px; background: linear-gradient(#FFFFFF, #ECEBE6 86%, #D6D0C5); padding: 3px 12px; font-weight: 700">Play</button>
+<button onClick="{{gen}}" style="min-width: 86px; min-height: 26px; border: 1px solid #003C74; border-radius: 3px; background: linear-gradient(#FFFFFF, #ECEBE6 86%, #D6D0C5); padding: 3px 12px">Generate</button>
+<button onClick="{{mut}}" style="min-width: 86px; min-height: 26px; border: 1px solid #003C74; border-radius: 3px; background: linear-gradient(#FFFFFF, #ECEBE6 86%, #D6D0C5); padding: 3px 12px">Mutate</button>
+</div>
+</section>
+<div>
+<div role="tablist" aria-label="Sound settings" style="display: flex; gap: 1px; padding-left: 4px; position: relative; z-index: 1; margin-bottom: -1px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<sc-if value="{{t.sel}}" hint-placeholder-val="{{false}}">
+<button role="tab" aria-selected="true" onClick="{{t.pick}}" style="border: 1px solid #919B9C; border-bottom-color: #FCFCFE; border-top: 3px solid #FFC83C; border-radius: 3px 3px 0 0; background: #FCFCFE; padding: 4px 12px 5px; margin-top: -2px">{{t.label}}</button>
+</sc-if>
+<sc-if value="{{t.unsel}}" hint-placeholder-val="{{true}}">
+<button role="tab" aria-selected="false" onClick="{{t.pick}}" style="border: 1px solid #919B9C; border-radius: 3px 3px 0 0; background: linear-gradient(#FFFFFF, #ECEBE5); padding: 3px 10px 3px">{{t.label}}</button>
+</sc-if>
+</sc-for>
+</div>
+<section role="tabpanel" style="min-height: 120px; box-sizing: border-box; border: 1px solid #919B9C; background: #FCFCFE; padding: 14px 16px; box-shadow: 1px 1px #D0D0BF">
+<sc-if value="{{tab_basics}}" hint-placeholder-val="{{true}}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px">
+<sc-for list="{{basics}}" as="sl" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 70px 1fr 60px; align-items: center; gap: 8px">
+<label for="x-{{sl.key}}">{{sl.label}}:</label>
+<input id="x-{{sl.key}}" type="range" min="0" max="100" value="{{sl.val}}" onChange="{{sl.set}}" onPointerUp="{{sl.done}}" style="width: 100%; accent-color: #2F5D9E">
+<span style="text-align: right; color: #4D4D4D">{{sl.disp}}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{tab_layers}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<span style="width: 70px">Tone wave:</span>
+<sc-for list="{{waves}}" as="w" hint-placeholder-count="4">
+<button onClick="{{w.pick}}" style="min-height: 24px; border: 1px solid {{w.bd}}; border-radius: 3px; background: {{w.bg}}; color: {{w.fg}}; padding: 2px 10px">{{w.label}}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: 70px 1fr 60px; align-items: center; gap: 8px; max-width: 520px">
+<label for="x-tone">Tone level:</label>
+<input id="x-tone" type="range" min="0" max="100" value="{{toneSl.val}}" onChange="{{toneSl.set}}" onPointerUp="{{toneSl.done}}" style="width: 100%; accent-color: #2F5D9E">
+<span style="text-align: right; color: #4D4D4D">{{toneSl.disp}}</span>
+<label for="x-noise">Noise level:</label>
+<input id="x-noise" type="range" min="0" max="100" value="{{noiseSl.val}}" onChange="{{noiseSl.set}}" onPointerUp="{{noiseSl.done}}" style="width: 100%; accent-color: #2F5D9E">
+<span style="text-align: right; color: #4D4D4D">{{noiseSl.disp}}</span>
+</div>
+<button onClick="{{doExport}}" style="align-self: flex-start; min-height: 26px; border: 1px solid #003C74; border-radius: 3px; background: linear-gradient(#FFFFFF, #ECEBE6 86%, #D6D0C5); padding: 3px 12px">Add layer...</button>
+</div>
+</sc-if>
+<sc-if value="{{tab_fx}}" hint-placeholder-val="{{false}}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px">
+<sc-for list="{{fx}}" as="sl" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 70px 1fr 60px; align-items: center; gap: 8px">
+<label for="x-{{sl.key}}">{{sl.label}}:</label>
+<input id="x-{{sl.key}}" type="range" min="0" max="100" value="{{sl.val}}" onChange="{{sl.set}}" onPointerUp="{{sl.done}}" style="width: 100%; accent-color: #2F5D9E">
+<span style="text-align: right; color: #4D4D4D">{{sl.disp}}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{tab_export}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 70px">Format:</span>
+<sc-for list="{{fmts}}" as="f" hint-placeholder-count="2"><button onClick="{{f.pick}}" style="min-height: 24px; border: 1px solid {{f.bd}}; border-radius: 3px; background: {{f.bg}}; color: {{f.fg}}; padding: 2px 12px">{{f.label}}</button></sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 70px">Variations:</span>
+<sc-for list="{{varsList}}" as="f" hint-placeholder-count="4"><button onClick="{{f.pick}}" style="min-height: 24px; border: 1px solid {{f.bd}}; border-radius: 3px; background: {{f.bg}}; color: {{f.fg}}; padding: 2px 12px">{{f.label}}</button></sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 13px; height: 13px; border: 1px solid #1C5180; background: linear-gradient(135deg, #DCDCD7, #FFFFFF); display: flex; align-items: center; justify-content: center"><svg width="9" height="9" viewBox="0 0 9 9"><path d="M1 4.5l2.2 2.2L8 1.5" fill="none" stroke="#21A121" stroke-width="1.8"></path></svg></span>Also save recipe (.json) for the Blipworks player library</div>
+<button onClick="{{doExport}}" style="align-self: flex-start; min-height: 26px; border: 1px solid #003C74; border-radius: 3px; background: linear-gradient(#FFFFFF, #ECEBE6 86%, #D6D0C5); padding: 3px 14px; font-weight: 700">{{exportLabel}}...</button>
+</div>
+</sc-if>
+</section>
+</div>
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}">
+<div role="status" style="align-self: flex-start; background: #FFFFE1; border: 1px solid #000000; border-radius: 8px; padding: 8px 12px; box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3)"><b>Blipworks</b><br>{{toast}}</div>
+</sc-if>
+</main>
+</div>
+<footer style="display: flex; gap: 2px; padding: 2px 3px; border-top: 1px solid #D4D0C8; background: #ECE9D8">
+<span style="flex: 1; padding: 2px 6px; border: 1px solid; border-color: #ACA899 #FFFFFF #FFFFFF #ACA899">Ready</span>
+<span style="width: 180px; padding: 2px 6px; border: 1px solid; border-color: #ACA899 #FFFFFF #FFFFFF #ACA899">{{catLabel}} · {{dur}} s</span>
+<span style="width: 160px; padding: 2px 6px; border: 1px solid; border-color: #ACA899 #FFFFFF #FFFFFF #ACA899">{{modeName}}</span>
+</footer>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  state = this.initState();
+  initState() {
+    return { mode: 'retro', cat: 'coin', tab: 'basics', p: this.preset('coin', 'retro'), pitch: 50, size: 50,
+      wavePath: 'M0 50 L600 50', dur: '0.00', name: 'Coin 01', count: 1, toast: '', fmt: 'WAV', vars: 3 };
+  }
+  componentDidMount() { this.sched(this.state); }
+  componentWillUnmount() { clearTimeout(this.tm); clearTimeout(this.tt); if (this.ac) this.ac.close(); }
+  cats() {
+    return [
+      { id: 'coin', label: 'Coin', hint: 'Pickup, reward', no: '01' },
+      { id: 'jump', label: 'Jump', hint: 'Hop, bounce', no: '02' },
+      { id: 'laser', label: 'Laser', hint: 'Shot, zap', no: '03' },
+      { id: 'boom', label: 'Explosion', hint: 'Blast, impact', no: '04' },
+      { id: 'hit', label: 'Hit', hint: 'Hurt, punch', no: '05' },
+      { id: 'power', label: 'Power-up', hint: 'Level up, heal', no: '06' },
+      { id: 'ui', label: 'UI Click', hint: 'Menu, button', no: '07' },
+      { id: 'magic', label: 'Magic', hint: 'Spell, sparkle', no: '08' }
+    ];
+  }
+  D() { return { w: 'square', f0: 440, f1: 440, j: 0, ja: 0, len: .3, att: .003, tone: .6, noise: 0, lp: 16000, lp1: 0, vib: 0, drive: 0, crush: 0, space: 0 }; }
+  preset(c, m) {
+    const R = {
+      coin: { f0: 988, f1: 988, j: 1.335, ja: .07, len: .38, crush: .6 },
+      jump: { f0: 260, f1: 640, len: .26, crush: .55 },
+      laser: { f0: 1500, f1: 160, len: .22, crush: .5 },
+      boom: { tone: 0, noise: .9, lp: 5000, lp1: 150, len: .9, crush: .7 },
+      hit: { f0: 320, f1: 70, noise: .5, lp: 6000, lp1: 500, len: .16, crush: .7 },
+      power: { f0: 220, f1: 900, vib: 30, len: .6, crush: .5 },
+      ui: { f0: 1500, f1: 1500, len: .05, crush: .6, tone: .45 },
+      magic: { w: 'triangle', f0: 600, f1: 1600, vib: 45, len: .75, crush: .35 }
+    };
+    const Q = {
+      coin: { w: 'sine', f0: 2093, f1: 2093, j: 1.5, ja: .06, len: .7, tone: .5, space: .35 },
+      jump: { w: 'sine', f0: 180, f1: 420, len: .3, tone: .25, noise: .6, lp: 700, lp1: 3200, space: .1 },
+      laser: { w: 'sawtooth', f0: 1800, f1: 140, len: .35, lp: 4000, lp1: 800, drive: .25, space: .3 },
+      boom: { w: 'sine', f0: 70, f1: 28, tone: .7, noise: 1, lp: 1400, lp1: 90, len: 1.8, drive: .45, space: .35, att: .004 },
+      hit: { w: 'sine', f0: 150, f1: 55, tone: .8, noise: .6, lp: 2600, lp1: 300, len: .2, drive: .3, space: .1 },
+      power: { w: 'triangle', f0: 300, f1: 1200, vib: 8, len: .8, space: .45 },
+      ui: { w: 'sine', f0: 1900, f1: 1300, len: .045, tone: .6, noise: .15, lp: 7000 },
+      magic: { w: 'triangle', f0: 900, f1: 1800, vib: 25, len: 1.1, space: .6, tone: .45 }
+    };
+    return Object.assign(this.D(), (m === 'retro' ? R : Q)[c]);
+  }
+  jit(p, a) {
+    const r = () => 1 + (Math.random() * 2 - 1) * a, q = Object.assign({}, p);
+    q.f0 = Math.min(4000, Math.max(30, q.f0 * r())); q.f1 = Math.min(4000, Math.max(25, q.f1 * r()));
+    q.len = Math.max(.03, q.len * r()); q.vib *= r(); q.lp = Math.min(16000, q.lp * r()); if (q.lp1) q.lp1 *= r();
+    return q;
+  }
+  eff(s) {
+    const k = Math.pow(2, (s.pitch - 50) / 25), L = Math.pow(2, (s.size - 50) / 35), p = s.p;
+    return Object.assign({}, p, { f0: p.f0 * k, f1: p.f1 * k, len: p.len * L, ja: p.ja * L });
+  }
+  build(ctx, p, out, t) {
+    const L = p.len, end = t + L;
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(0.0001, t);
+    amp.gain.exponentialRampToValueAtTime(0.7, t + Math.max(.001, Math.min(p.att, L * .6)));
+    amp.gain.exponentialRampToValueAtTime(0.0001, end);
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass';
+    f.frequency.setValueAtTime(Math.min(p.lp, ctx.sampleRate / 2 - 100), t);
+    if (p.lp1) f.frequency.exponentialRampToValueAtTime(Math.min(p.lp1, ctx.sampleRate / 2 - 100), end);
+    if (p.tone > 0) {
+      const o = ctx.createOscillator(); o.type = p.w; o.frequency.setValueAtTime(p.f0, t);
+      if (p.j) o.frequency.setValueAtTime(p.f0 * p.j, t + p.ja);
+      else if (Math.abs(p.f1 - p.f0) > 1) o.frequency.exponentialRampToValueAtTime(Math.max(20, p.f1), end);
+      if (p.vib > .5) { const v = ctx.createOscillator(), vg = ctx.createGain(); v.frequency.value = 12; vg.gain.value = p.vib; v.connect(vg); vg.connect(o.frequency); v.start(t); v.stop(end); }
+      const g = ctx.createGain(); g.gain.value = p.tone; o.connect(g); g.connect(f); o.start(t); o.stop(end + .02);
+    }
+    if (p.noise > 0) {
+      const n = Math.ceil(ctx.sampleRate * (L + .05)), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = p.noise; s.connect(g); g.connect(f); s.start(t);
+    }
+    let last = f;
+    if (p.drive > 0 || p.crush > 0) {
+      const ws = ctx.createWaveShaper(), c = new Float32Array(1024), steps = p.crush > 0 ? Math.round(Math.pow(2, 7 - p.crush * 5)) : 0, k = 1 + p.drive * 12;
+      for (let i = 0; i < 1024; i++) { let y = Math.tanh((i / 511.5 - 1) * k) / Math.tanh(k); if (steps) y = Math.round(y * steps) / steps; c[i] = y; }
+      ws.curve = c; f.connect(ws); last = ws;
+    }
+    last.connect(amp); amp.connect(out);
+    if (p.space > 0) {
+      const sr = ctx.sampleRate, n = Math.floor(sr * 1.6), ir = ctx.createBuffer(2, n, sr), cv = ctx.createConvolver(), sg = ctx.createGain();
+      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
+      cv.buffer = ir; sg.gain.value = p.space * .6; amp.connect(cv); cv.connect(sg); sg.connect(out);
+    }
+    return L + (p.space > 0 ? 1.6 : .05);
+  }
+  play(s) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    this.ac = this.ac || new C(); this.ac.resume();
+    const g = this.ac.createGain(); g.gain.value = .8; g.connect(this.ac.destination);
+    this.build(this.ac, this.eff(s || this.state), g, this.ac.currentTime + .03);
+  }
+  async wave(s) {
+    if (typeof OfflineAudioContext === 'undefined') return;
+    const p = this.eff(s), sr = 11025, dur = p.len + (p.space > 0 ? 1.6 : .05);
+    const oc = new OfflineAudioContext(1, Math.ceil(sr * dur), sr);
+    this.build(oc, p, oc.destination, 0);
+    const d = (await oc.startRendering()).getChannelData(0), N = 160, step = Math.max(1, Math.floor(d.length / N)), m = [];
+    let peak = .0001;
+    for (let i = 0; i < N; i++) { let a = 0; for (let j = i * step; j < (i + 1) * step && j < d.length; j++) { const v = Math.abs(d[j]); if (v > a) a = v; } m.push(a); if (a > peak) peak = a; }
+    const X = i => (i * 600 / (N - 1)).toFixed(1);
+    let path = 'M0 50';
+    for (let i = 0; i < N; i++) path += ' L' + X(i) + ' ' + (50 - m[i] / peak * 46).toFixed(1);
+    for (let i = N - 1; i >= 0; i--) path += ' L' + X(i) + ' ' + (50 + m[i] / peak * 46).toFixed(1);
+    this.setState({ wavePath: path + ' Z', dur: (p.len).toFixed(2) });
+  }
+  set(patch, play) { const ns = Object.assign({}, this.state, patch); this.setState(patch); if (play) this.play(ns); this.sched(ns); }
+  sched(s) { clearTimeout(this.tm); this.tm = setTimeout(() => this.wave(s), 90); }
+  label(c) { return this.cats().find(x => x.id === c).label; }
+  nm(c, n) { return this.label(c) + ' ' + String(n).padStart(2, '0'); }
+  pick(c) { const n = this.state.count + 1; this.set({ cat: c, p: this.preset(c, this.state.mode), pitch: 50, size: 50, count: n, name: this.nm(c, n) }, true); }
+  mode(m) { const s = this.state, n = s.count + 1; this.set({ mode: m, p: this.preset(s.cat, m), pitch: 50, size: 50, count: n, name: this.nm(s.cat, n) }, true); }
+  gen() {
+    const s = this.state, n = s.count + 1; let q = this.jit(this.preset(s.cat, s.mode), .35);
+    if (s.mode === 'retro' && Math.random() < .35) q.w = ['square', 'triangle', 'sawtooth'][Math.floor(Math.random() * 3)];
+    this.set({ p: q, count: n, name: this.nm(s.cat, n) }, true);
+  }
+  mut() { this.set({ p: this.jit(this.state.p, .1) }, true); }
+  setP(k, v) { this.set({ p: Object.assign({}, this.state.p, { [k]: v }) }); }
+  sliders() {
+    const s = this.state, p = s.p, self = this, st = Math.round((s.pitch - 50) / 25 * 12);
+    const mk = (key, label, lo, hi, val, disp, apply) => ({ key, label, lo, hi, val: Math.max(0, Math.min(100, Math.round(val))), disp, set: e => apply(+e.target.value), done: () => self.play() });
+    return {
+      basics: [
+        mk('pitch', 'Pitch', 'Lower', 'Higher', s.pitch, (st > 0 ? '+' : '') + st + ' st', v => self.set({ pitch: v })),
+        mk('size', 'Length', 'Shorter', 'Longer', s.size, Math.round(self.eff(s).len * 1000) + ' ms', v => self.set({ size: v })),
+        mk('att', 'Attack', 'Snappy', 'Soft', Math.log(p.att / .001) / Math.log(200) * 100, Math.max(1, Math.round(p.att * 1000)) + ' ms', v => self.setP('att', .001 * Math.pow(200, v / 100))),
+        mk('vib', 'Vibrato', 'Steady', 'Wobbly', p.vib / 60 * 100, Math.round(p.vib) + ' Hz', v => self.setP('vib', v * .6))
+      ],
+      fx: [
+        mk('lp', 'Brightness', 'Dark', 'Bright', Math.log(p.lp / 200) / Math.log(80) * 100, p.lp >= 1000 ? (p.lp / 1000).toFixed(1) + ' kHz' : Math.round(p.lp) + ' Hz', v => { const q = self.state.p, lp = 200 * Math.pow(80, v / 100); self.set({ p: Object.assign({}, q, { lp: lp, lp1: q.lp1 ? q.lp1 * lp / q.lp : 0 }) }); }),
+        mk('drive', 'Drive', 'Clean', 'Dirty', p.drive * 100, Math.round(p.drive * 100) + '%', v => self.setP('drive', v / 100)),
+        mk('crush', 'Bitcrush', 'Smooth', 'Crunchy', p.crush * 100, p.crush > 0 ? Math.round(8 - p.crush * 5) + ' bit' : 'off', v => self.setP('crush', v / 100)),
+        mk('space', 'Room', 'Dry', 'Echo', p.space * 100, Math.round(p.space * 100) + '%', v => self.setP('space', v / 100))
+      ],
+      tone: mk('tone', 'Tone', '', '', p.tone * 100, Math.round(p.tone * 100) + '%', v => self.setP('tone', v / 100)),
+      noise: mk('noise', 'Noise', '', '', p.noise * 100, Math.round(p.noise * 100) + '%', v => self.setP('noise', v / 100))
+    };
+  }
+  renderVals() {
+    const T = {"retro": "#316AC5", "real": "#316AC5", "onAcc": "#FFFFFF", "selBg": "#316AC5", "selFg": "#FFFFFF", "selBd": "#316AC5", "idleBg": "transparent", "idleFg": "#000000", "idleBd": "#ACA899"}, TABS = [["basics", "Basics"], ["layers", "Layers"], ["fx", "Effects"], ["export", "Export"]];
+    const s = this.state, self = this, isRetro = s.mode === 'retro', A = isRetro ? T.retro : T.real, sl = this.sliders();
+    const on = a => a ? { bg: T.selBg || A, fg: T.selFg || T.onAcc, bd: T.selBd || A, sel: true, unsel: false } : { bg: T.idleBg, fg: T.idleFg, bd: T.idleBd, sel: false, unsel: true };
+    const v = {
+      accent: A, onAccent: T.onAcc, isRetro: isRetro, isReal: !isRetro,
+      modeName: isRetro ? 'Retro 8-bit' : 'Realistic',
+      modeNote: isRetro ? 'Console-style waves, bitcrushed, tiny and punchy.' : 'Layered noise, filters and room – closer to real life.',
+      setRetro: () => self.mode('retro'), setReal: () => self.mode('realistic'), retro: on(isRetro), real: on(!isRetro),
+      cats: this.cats().map(c => Object.assign({}, c, on(c.id === s.cat), { active: c.id === s.cat, pick: () => self.pick(c.id) })),
+      tabs: TABS.map(t => Object.assign({ id: t[0], label: t[1], no: t[2] || '', sel: t[0] === s.tab, pick: () => self.setState({ tab: t[0] }) }, on(t[0] === s.tab))),
+      basics: sl.basics, fx: sl.fx, toneSl: sl.tone, noiseSl: sl.noise, allSl: sl.basics.concat(sl.fx),
+      waves: [['square', 'Square'], ['triangle', 'Triangle'], ['sawtooth', 'Saw'], ['sine', 'Sine']].map(w => Object.assign({ label: w[1], pick: () => self.setP('w', w[0]) }, on(s.p.w === w[0]))),
+      name: s.name, catLabel: this.label(s.cat), dur: s.dur, wavePath: s.wavePath,
+      play: () => self.play(), gen: () => self.gen(), mut: () => self.mut(),
+      fmts: ['WAV', 'OGG'].map(f => Object.assign({ label: f, pick: () => self.setState({ fmt: f }) }, on(f === s.fmt))),
+      varsList: [1, 3, 5, 10].map(n => Object.assign({ label: String(n), pick: () => self.setState({ vars: n }) }, on(n === s.vars))),
+      exportLabel: 'Export ' + s.vars + ' ' + (s.vars > 1 ? 'variations' : 'file') + ' as ' + s.fmt,
+      doExport: () => { self.setState({ toast: 'Preview only: exporting arrives with the desktop app.' }); clearTimeout(self.tt); self.tt = setTimeout(() => self.setState({ toast: '' }), 2600); },
+      toast: s.toast, hasToast: !!s.toast,
+      nextTab: () => { const i = TABS.findIndex(t => t[0] === s.tab); self.setState({ tab: TABS[(i + 1) % TABS.length][0] }); },
+      nextLabel: s.tab === TABS[TABS.length - 1][0] ? 'Start over' : 'Next: ' + TABS[(TABS.findIndex(t => t[0] === s.tab) + 1) % TABS.length][1]
+    };
+    TABS.forEach(t => { v['tab_' + t[0]] = t[0] === s.tab; });
+    return v;
+  }
+}
+
+</script>
+</body>
+</html>
