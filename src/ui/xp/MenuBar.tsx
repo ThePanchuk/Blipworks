@@ -157,6 +157,7 @@ export function MenuBar({ menus, onHint }: { menus: MenuDef[]; onHint?: (hint: s
 
   return (
     <nav ref={barRef} className="xp-menubar" aria-label="Menu" onKeyDown={onMenuKey}>
+      <span className="xp-grip" aria-hidden="true" />
       {menus.map((m, mi) => (
         <div key={m.label} className="xp-menu-wrap">
           <button

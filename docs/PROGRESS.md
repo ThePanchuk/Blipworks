@@ -69,5 +69,23 @@ Nutzerwunsch dazu: **alle Knöpfe im XP-Stil.**
   Tastenkürzel, Dialoge mit Fokusfalle und Esc, Fehlermeldung, Wiederherstellen nach Neuladen,
   Handy-Breite.
 
+### Nachtrag Etappe 2 – noch mehr XP
+
+Nutzerwunsch: **auch die Symbole im XP-Stil, allgemein alles an Windows XP orientieren.**
+
+- Alle Symbole neu gezeichnet nach XP-Regeln (Licht von oben links, satte Verläufe, Umriss in
+  dunklerer Füllfarbe, Glanzlicht, weicher Schlagschatten, Gegenstände räumlich): Programm
+  (Lautsprecher), Play, Stop, Generate (Würfel), Mutate (Zauberstab), Undo/Redo, New, Open, Save
+  (Diskette), Export, Info, Warnung. Neu: je ein Symbol für die 8 Kategorien (Münze, Ball, Laser,
+  Explosion, Treffer, Pfeil nach oben, Knopf mit Mauszeiger, Zaubertrank). Favicon = Programmsymbol.
+  Prüfseite aller Symbole in 16/24/48 px: http://localhost:3100/?icons
+- Schrift wie bei XP: Tahoma 11 px.
+- Gelbe XP-Tooltips (`data-tip`) statt Browser-Tooltips.
+- Bildlaufleisten im blauen Luna-Stil mit Pfeilknöpfen und Griffrillen.
+- Griffe links an Menü- und Werkzeugleiste, Größengriff unten rechts in der Statusleiste.
+- „Sound tasks“ als hervorgehobener Kasten mit dunkelblauem Kopf (wie „System Tasks“).
+- Details-Kasten mit großem Kategorie-Symbol, Sprechblase mit Zipfel und Info-Symbol,
+  Fehlermeldungen mit Warn-Symbol, Fensterrahmen mit dunkler Außenkante.
+
 Nächster Schritt: Feedback des Nutzers, dann Etappe 3 (Ebenen hinzufügen/löschen, Stumm/Solo,
 eigene Hüllkurve je Ebene, FM und Modal).

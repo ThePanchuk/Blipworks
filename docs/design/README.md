@@ -26,3 +26,11 @@
 
 Hinweis Figma-Import: `fieldset/legend` und native Schieberegler kommen dort kaputt an – Gruppenrahmen
 als `div` mit aufgesetztem Titel bauen, Regler für den Import nachzeichnen.
+
+## Symbole (Nutzerwunsch: alles im XP-Stil)
+
+Alle Symbole stehen in `src/ui/xp/icons.tsx` und sind selbst gezeichnet. Regeln für neue Symbole:
+Licht von oben links, Verläufe hell → satt, Umriss in einer dunkleren Variante der Füllfarbe
+(nie reines Schwarz, außer Mauszeiger), Glanzlicht auf runden Formen, weicher Schlagschatten
+nach unten rechts, Gegenstände leicht räumlich. Größen: Werkzeugleiste 24 px, Listen und
+Aufgabenleiste 16 px, Dialoge 32 px. Prüfen auf http://localhost:3100/?icons.

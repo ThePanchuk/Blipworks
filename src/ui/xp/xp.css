@@ -27,7 +27,8 @@
 body {
   margin: 0;
   font-family: var(--xp-font);
-  font-size: 12px;
+  /* XP-Standard: Tahoma 8 pt = 11 px */
+  font-size: 11px;
   color: #000;
   background: #3a6ea5;
 }
@@ -114,7 +115,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 32px;
+  min-height: 34px;
   padding: 3px 7px;
   border: 1px solid transparent;
   border-radius: 3px;
@@ -169,7 +170,9 @@ textarea {
   border-top: 0;
   border-radius: 8px 8px 0 0;
   background: var(--xp-face);
-  box-shadow: 4px 6px 18px rgba(0, 0, 0, 0.45);
+  box-shadow:
+    0 0 0 1px #001ea0,
+    4px 6px 18px rgba(0, 0, 0, 0.45);
   overflow: hidden;
 }
 .xp-desktop.is-max {
@@ -728,4 +731,141 @@ textarea {
   justify-content: flex-end;
   gap: 6px;
   padding: 0 16px 14px;
+}
+
+/* ---------- Symbole ---------- */
+.xp-icon {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+/* ---------- Griffe (Menü-/Werkzeugleiste wie im XP-Explorer, Größengriff der Statusleiste) ---------- */
+.xp-grip {
+  width: 3px;
+  align-self: stretch;
+  margin: 3px 5px 3px 2px;
+  flex: none;
+  background-image: radial-gradient(circle at 1px 1px, #a7a491 1px, transparent 1.2px);
+  background-size: 3px 4px;
+  box-shadow: 1px 1px 0 -0.5px #ffffff;
+}
+.xp-sizegrip {
+  width: 12px;
+  align-self: flex-end;
+  height: 12px;
+  margin-left: 2px;
+  flex: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cg fill='%23FFFFFF'%3E%3Crect x='10' y='2' width='2' height='2'/%3E%3Crect x='7' y='5' width='2' height='2'/%3E%3Crect x='10' y='5' width='2' height='2'/%3E%3Crect x='4' y='8' width='2' height='2'/%3E%3Crect x='7' y='8' width='2' height='2'/%3E%3Crect x='10' y='8' width='2' height='2'/%3E%3C/g%3E%3Cg fill='%23B9B5A6'%3E%3Crect x='9' y='1' width='2' height='2'/%3E%3Crect x='6' y='4' width='2' height='2'/%3E%3Crect x='9' y='4' width='2' height='2'/%3E%3Crect x='3' y='7' width='2' height='2'/%3E%3Crect x='6' y='7' width='2' height='2'/%3E%3Crect x='9' y='7' width='2' height='2'/%3E%3C/g%3E%3C/svg%3E")
+    no-repeat;
+}
+
+/* ---------- hervorgehobener Kasten der Aufgabenleiste ---------- */
+.xp-panel.is-special .xp-panel-head {
+  background: linear-gradient(90deg, #0055e3, #2b70ec);
+  color: #ffffff;
+}
+.xp-panel.is-special .xp-panel-head:hover {
+  color: #c6d3f7;
+}
+.xp-panel.is-special .xp-chevron {
+  border-color: #6c99f0;
+  background: linear-gradient(135deg, #3d7df0, #1d59d8);
+}
+.xp-panel.is-special .xp-panel-body {
+  background: #eff3ff;
+}
+
+/* ---------- Tooltip ---------- */
+.xp-tooltip {
+  position: fixed;
+  z-index: 60;
+  max-width: 260px;
+  padding: 2px 5px 3px;
+  background: #ffffe1;
+  border: 1px solid #000000;
+  box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  white-space: normal;
+}
+
+/* ---------- Sprechblase mit Zipfel ---------- */
+.xp-balloon::before,
+.xp-balloon::after {
+  content: '';
+  position: absolute;
+  right: 26px;
+  border-style: solid;
+}
+.xp-balloon::before {
+  bottom: -15px;
+  border-width: 15px 0 0 15px;
+  border-color: #000000 transparent transparent transparent;
+}
+.xp-balloon::after {
+  bottom: -13px;
+  right: 27px;
+  border-width: 13px 0 0 13px;
+  border-color: #ffffe1 transparent transparent transparent;
+}
+
+/* ---------- Bildlaufleisten im Luna-Stil (Chromium/Electron) ---------- */
+::-webkit-scrollbar {
+  width: 17px;
+  height: 17px;
+}
+::-webkit-scrollbar-track {
+  background: linear-gradient(90deg, #f3f1ec, #fefefb);
+}
+::-webkit-scrollbar-track:horizontal {
+  background: linear-gradient(180deg, #f3f1ec, #fefefb);
+}
+::-webkit-scrollbar-thumb {
+  border: 1px solid #b2c6f2;
+  border-radius: 3px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cg fill='%23EEF4FE'%3E%3Crect y='0' width='7' height='1'/%3E%3Crect y='2' width='7' height='1'/%3E%3Crect y='4' width='7' height='1'/%3E%3Crect y='6' width='7' height='1'/%3E%3C/g%3E%3Cg fill='%238CB0F8'%3E%3Crect x='1' y='1' width='7' height='1'/%3E%3Crect x='1' y='3' width='7' height='1'/%3E%3Crect x='1' y='5' width='7' height='1'/%3E%3Crect x='1' y='7' width='7' height='1'/%3E%3C/g%3E%3C/svg%3E")
+      no-repeat center,
+    linear-gradient(90deg, #c9d8fc, #bccdf9 50%, #b0c4f5);
+  box-shadow: inset 1px 1px #ffffff;
+}
+::-webkit-scrollbar-thumb:horizontal {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cg fill='%23EEF4FE'%3E%3Crect x='0' width='1' height='7'/%3E%3Crect x='2' width='1' height='7'/%3E%3Crect x='4' width='1' height='7'/%3E%3Crect x='6' width='1' height='7'/%3E%3C/g%3E%3Cg fill='%238CB0F8'%3E%3Crect x='1' y='1' width='1' height='7'/%3E%3Crect x='3' y='1' width='1' height='7'/%3E%3Crect x='5' y='1' width='1' height='7'/%3E%3Crect x='7' y='1' width='1' height='7'/%3E%3C/g%3E%3C/svg%3E")
+      no-repeat center,
+    linear-gradient(180deg, #c9d8fc, #bccdf9 50%, #b0c4f5);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: #d6e2ff;
+  border-color: #9cb6ee;
+}
+::-webkit-scrollbar-button:single-button {
+  display: block;
+  width: 17px;
+  height: 17px;
+  border: 1px solid #b2c6f2;
+  border-radius: 3px;
+  box-shadow: inset 1px 1px #ffffff;
+  background-color: #c4d4fb;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+::-webkit-scrollbar-button:single-button:hover {
+  background-color: #d6e2ff;
+}
+::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M1 5l3.5-3.5L8 5' fill='none' stroke='%234D6185' stroke-width='2'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M1 1l3.5 3.5L8 1' fill='none' stroke='%234D6185' stroke-width='2'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='9'%3E%3Cpath d='M5 1L1.5 4.5 5 8' fill='none' stroke='%234D6185' stroke-width='2'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:horizontal:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='9'%3E%3Cpath d='M1 1l3.5 3.5L1 8' fill='none' stroke='%234D6185' stroke-width='2'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-corner {
+  background: var(--xp-face);
 }

@@ -24,12 +24,12 @@ export function TitleBar({
       {!small && <AppIcon />}
       <span className="xp-titlebar-text">{title}</span>
       {onMinimize && (
-        <button type="button" className="xp-capbtn" aria-label="Minimize" title="Minimize" onClick={onMinimize}>
+        <button type="button" className="xp-capbtn" aria-label="Minimize" data-tip="Minimize" onClick={onMinimize}>
           <span style={{ width: 7, height: 3, background: '#FFFFFF', marginTop: 8 }} />
         </button>
       )}
       {onMaximize && (
-        <button type="button" className="xp-capbtn" aria-label={maximized ? 'Restore' : 'Maximize'} title={maximized ? 'Restore' : 'Maximize'} onClick={onMaximize}>
+        <button type="button" className="xp-capbtn" aria-label={maximized ? 'Restore' : 'Maximize'} data-tip={maximized ? 'Restore Down' : 'Maximize'} onClick={onMaximize}>
           {maximized ? (
             <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true">
               <path d="M3 1h7v6M1 4h6v6H1z" fill="none" stroke="#FFFFFF" strokeWidth="1.2" />
@@ -41,7 +41,7 @@ export function TitleBar({
         </button>
       )}
       {onClose && (
-        <button type="button" className="xp-capbtn is-close" aria-label="Close" title="Close" onClick={onClose}>
+        <button type="button" className="xp-capbtn is-close" aria-label="Close" data-tip="Close" onClick={onClose}>
           <CloseX />
         </button>
       )}

@@ -40,7 +40,28 @@
   margin: -2px -4px;
 }
 
+/* Kategorien mit Symbol */
+.bw-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* Details */
+.bw-details-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.bw-details-head .bw-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.bw-details-head .bw-name > span {
+  display: none;
+}
 .bw-name {
   display: flex;
   align-items: center;

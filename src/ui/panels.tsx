@@ -127,7 +127,7 @@ export function WaveDisplay({
 }) {
   return (
     <div className="bw-display">
-      <button type="button" className="bw-display-hit" onClick={onPlay} aria-label="Play sound (click the waveform)" title="Click to play">
+      <button type="button" className="bw-display-hit" onClick={onPlay} aria-label="Play sound (click the waveform)" data-tip="Click to play">
         <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
           {[10, 20, 30, 40, 50, 60, 70, 80, 90].map((x) => (
             <line key={x} x1={x * 6} y1="0" x2={x * 6} y2="100" stroke="#0B2E0B" strokeWidth="1" vectorEffect="non-scaling-stroke" />

@@ -8,7 +8,8 @@ import { playSamples, stopPlayback } from '../audio/player';
 import { BasicsTab, EffectsTab, ExportTab, LayersTab, WaveDisplay } from './panels';
 import type { SliderHandlers } from './ParamSlider';
 import { Balloon, Button, Group, Radio, Tabs, TaskPanel, ToolButton, ToolSeparator } from './xp/controls';
-import { AppIcon, DiceIcon, ExportIcon, InfoIcon, NewIcon, OpenIcon, PlayIcon, SaveIcon, StopIcon, UndoIcon, WandIcon } from './xp/icons';
+import { AppIcon, CategoryIcon, DiceIcon, ExportIcon, InfoIcon, NewIcon, OpenIcon, PlayIcon, SaveIcon, StopIcon, UndoIcon, WandIcon, WarningIcon } from './xp/icons';
+import { TooltipLayer } from './xp/Tooltip';
 import { MenuBar, type MenuDef } from './xp/MenuBar';
 import { Dialog, TitleBar } from './xp/Window';
 import './app.css';
@@ -301,26 +302,27 @@ export function App({ store }: { store: SoundStore }) {
         />
         <MenuBar menus={menus} onHint={setHint} />
         <div className="xp-toolbar" role="toolbar" aria-label="Main toolbar">
-          <ToolButton icon={<PlayIcon />} label="Play" title="Play (Space)" onClick={doPlay} {...toolHint('Listen to the sound.')} />
-          <ToolButton icon={<StopIcon />} label="Stop" showLabel={false} title="Stop (Esc)" onClick={doStop} {...toolHint('Stop playback.')} />
+          <span className="xp-grip" aria-hidden="true" />
+          <ToolButton icon={<PlayIcon />} label="Play" data-tip="Play (Space)" onClick={doPlay} {...toolHint('Listen to the sound.')} />
+          <ToolButton icon={<StopIcon />} label="Stop" showLabel={false} data-tip="Stop (Esc)" onClick={doStop} {...toolHint('Stop playback.')} />
           <ToolSeparator />
-          <ToolButton icon={<DiceIcon />} label="Generate" title="Generate (G)" onClick={gen} {...toolHint('Roll a new random sound in this category.')} />
-          <ToolButton icon={<WandIcon />} label="Mutate" title="Mutate (M)" onClick={mut} {...toolHint('Change the current sound a little.')} />
+          <ToolButton icon={<DiceIcon />} label="Generate" data-tip="Generate (G)" onClick={gen} {...toolHint('Roll a new random sound in this category.')} />
+          <ToolButton icon={<WandIcon />} label="Mutate" data-tip="Mutate (M)" onClick={mut} {...toolHint('Change the current sound a little.')} />
           <ToolSeparator />
-          <ToolButton icon={<UndoIcon />} label="Undo" showLabel={false} title="Undo (Ctrl+Z)" disabled={!store.canUndo} onClick={undo} {...toolHint('Take back the last change.')} />
-          <ToolButton icon={<UndoIcon redo />} label="Redo" showLabel={false} title="Redo (Ctrl+Y)" disabled={!store.canRedo} onClick={redo} {...toolHint('Redo what was undone.')} />
+          <ToolButton icon={<UndoIcon />} label="Undo" showLabel={false} data-tip="Undo (Ctrl+Z)" disabled={!store.canUndo} onClick={undo} {...toolHint('Take back the last change.')} />
+          <ToolButton icon={<UndoIcon redo />} label="Redo" showLabel={false} data-tip="Redo (Ctrl+Y)" disabled={!store.canRedo} onClick={redo} {...toolHint('Redo what was undone.')} />
           <ToolSeparator />
-          <ToolButton icon={<NewIcon />} label="New" showLabel={false} title="New sound (Ctrl+N)" onClick={newSound} {...toolHint('Start again from the preset of this category.')} />
-          <ToolButton icon={<OpenIcon />} label="Open recipe" showLabel={false} title="Open recipe (Ctrl+O)" onClick={() => void open()} {...toolHint('Open a saved .blip recipe.')} />
-          <ToolButton icon={<SaveIcon />} label="Save recipe" showLabel={false} title="Save recipe (Ctrl+S)" onClick={save} {...toolHint('Save this sound as a .blip recipe.')} />
+          <ToolButton icon={<NewIcon />} label="New" showLabel={false} data-tip="New sound (Ctrl+N)" onClick={newSound} {...toolHint('Start again from the preset of this category.')} />
+          <ToolButton icon={<OpenIcon />} label="Open recipe" showLabel={false} data-tip="Open recipe (Ctrl+O)" onClick={() => void open()} {...toolHint('Open a saved .blip recipe.')} />
+          <ToolButton icon={<SaveIcon />} label="Save recipe" showLabel={false} data-tip="Save recipe (Ctrl+S)" onClick={save} {...toolHint('Save this sound as a .blip recipe.')} />
           <ToolSeparator />
-          <ToolButton icon={<ExportIcon />} label="Export..." disabled title="Export comes in a later version" {...toolHint('WAV, OGG and MP3 export comes in a later version.')} />
+          <ToolButton icon={<ExportIcon />} label="Export..." disabled data-tip="Export comes in a later version" {...toolHint('WAV, OGG and MP3 export comes in a later version.')} />
         </div>
 
         <div className="bw-body">
           {showTasks && (
             <aside className="xp-taskpane" aria-label="Task pane">
-              <TaskPanel title="Sound tasks" open={panels.tasks} onToggle={() => setPanels((p) => ({ ...p, tasks: !p.tasks }))}>
+              <TaskPanel special title="Sound tasks" open={panels.tasks} onToggle={() => setPanels((p) => ({ ...p, tasks: !p.tasks }))}>
                 <button type="button" className="xp-tasklink" onClick={doPlay}>
                   <PlayIcon size={16} /> Play this sound
                 </button>
@@ -342,11 +344,15 @@ export function App({ store }: { store: SoundStore }) {
                       type="button"
                       className="xp-listitem"
                       aria-pressed={r.category === c.id}
+                      aria-label={c.label}
                       aria-describedby={`cat-hint-${c.id}`}
-                      title={`${c.label} (${i + 1})`}
+                      data-tip={`${c.label} – ${c.hint} (key ${i + 1})`}
                       onClick={() => pick(c.id)}
                     >
-                      <span>{c.label}</span>
+                      <span className="bw-cat">
+                        <CategoryIcon id={c.id} />
+                        {c.label}
+                      </span>
                       <span className="sub" id={`cat-hint-${c.id}`}>
                         {c.hint}
                       </span>
@@ -355,7 +361,10 @@ export function App({ store }: { store: SoundStore }) {
                 </div>
               </TaskPanel>
               <TaskPanel title="Details" open={panels.details} onToggle={() => setPanels((p) => ({ ...p, details: !p.details }))}>
-                <NameField key={r.name} inputRef={nameRef} name={r.name} onRename={(n) => store.rename(n)} />
+                <div className="bw-details-head">
+                  <CategoryIcon id={r.category} size={32} />
+                  <NameField key={r.name} inputRef={nameRef} name={r.name} onRename={(n) => store.rename(n)} />
+                </div>
                 <span>Category: {categoryLabel(r.category)}</span>
                 <span>Style: {MODE_NAME[r.mode]}</span>
                 <span>Length: {dur.toFixed(2)} s</span>
@@ -390,16 +399,16 @@ export function App({ store }: { store: SoundStore }) {
               />
               <div className="bw-row bw-preview-buttons">
                 <Button bold isDefault onClick={doPlay}>
-                  <PlayIcon size={14} /> Play
+                  <PlayIcon size={16} /> Play
                 </Button>
                 <Button onClick={doStop}>
-                  <StopIcon size={14} /> Stop
+                  <StopIcon size={16} /> Stop
                 </Button>
                 <Button onClick={gen}>
-                  <DiceIcon size={14} /> Generate
+                  <DiceIcon size={16} /> Generate
                 </Button>
                 <Button onClick={mut}>
-                  <WandIcon size={14} /> Mutate
+                  <WandIcon size={16} /> Mutate
                 </Button>
               </div>
             </Group>
@@ -425,6 +434,7 @@ export function App({ store }: { store: SoundStore }) {
               {categoryLabel(r.category)} · {dur.toFixed(2)} s
             </span>
             <span style={{ width: 110 }}>{MODE_NAME[r.mode]}</span>
+            <i className="xp-sizegrip" aria-hidden="true" />
           </footer>
         )}
       </div>
@@ -433,7 +443,7 @@ export function App({ store }: { store: SoundStore }) {
         <Balloon
           title={
             <>
-              <AppIcon /> {balloon.title}
+              <InfoIcon size={16} /> {balloon.title}
             </>
           }
           onClose={() => setBalloon(null)}
@@ -442,6 +452,7 @@ export function App({ store }: { store: SoundStore }) {
         </Balloon>
       )}
 
+      <TooltipLayer />
       {dialog === 'about' && <AboutDialog onClose={() => setDialog(null)} />}
       {dialog === 'keys' && <KeysDialog onClose={() => setDialog(null)} />}
       {dialog === 'recipe' && (
@@ -470,6 +481,7 @@ function NameField({ name, onRename, inputRef }: { name: string; onRename: (n: s
       <span>Name:</span>
       <input
         ref={inputRef}
+        aria-label="Sound name"
         className="xp-input"
         value={value}
         maxLength={80}
@@ -567,7 +579,7 @@ function RecipeDialog({ recipe, onClose, onApply }: { recipe: Recipe; onClose: (
       </label>
       {error && (
         <div className="bw-info is-error" role="alert">
-          <InfoIcon size={20} />
+          <WarningIcon size={20} />
           <span>{error}</span>
         </div>
       )}

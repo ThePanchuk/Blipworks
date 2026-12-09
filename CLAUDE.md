@@ -34,6 +34,10 @@ Mit `?test` hängt die Seite `window.__bw = { store, renderCached }` an.
 - `src/audio/player.ts` – spielt fertige Samples ab.
 - `src/ui/xp/` – XP-Bausteine; **jeder neue Knopf nutzt `Button`, `ToolButton`, `Radio`, `Checkbox`,
   `Select` oder `xp-tasklink`/`xp-listitem` – nie ungestylte `<button>`s** (Nutzerwunsch: alles im XP-Stil).
+- `src/ui/xp/icons.tsx` – alle Symbole im XP-Stil (Regeln in `docs/design/README.md`), Prüfseite `?icons`.
+  Tooltips über `data-tip` (gelbe XP-Tooltips), nie `title`.
 - `src/ui/App.tsx` + `panels.tsx` – Hauptfenster und Reiter-Inhalte.
+- **Design-Grundsatz (Nutzerwunsch): alles orientiert sich an Windows XP** – Knöpfe, Symbole,
+  Schrift (Tahoma 11 px), Tooltips, Bildlaufleisten, Dialoge.
 - Tests: `node node_modules/vitest/vitest.mjs run` · Typen: `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json`
   (jeweils mit dem fnm-Node).

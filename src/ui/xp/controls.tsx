@@ -22,7 +22,7 @@ export function ToolButton({
     <button
       type="button"
       className={['xp-tool', !showLabel && 'icon-only', className].filter(Boolean).join(' ')}
-      aria-label={showLabel ? undefined : label}
+      aria-label={label}
       {...rest}
     >
       {icon}
@@ -174,14 +174,27 @@ export function Tabs<T extends string>({
 }
 
 /** Kasten der blauen Aufgabenleiste, über den Kopf auf- und zuklappbar. */
-export function TaskPanel({ title, open, onToggle, children }: { title: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+export function TaskPanel({
+  title,
+  open,
+  onToggle,
+  children,
+  special,
+}: {
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+  /** Hervorgehobener Kasten mit dunkelblauem Kopf (wie „System Tasks“ unter XP). */
+  special?: boolean;
+}) {
   const id = useId();
   return (
-    <div className="xp-panel">
+    <div className={`xp-panel${special ? ' is-special' : ''}`}>
       <button type="button" className="xp-panel-head" aria-expanded={open} aria-controls={id} onClick={onToggle}>
         <span>{title}</span>
         <span className="xp-chevron">
-          <ChevronIcon up={open} />
+          <ChevronIcon up={open} color={special ? '#FFFFFF' : '#215DC6'} />
         </span>
       </button>
       {open && (
