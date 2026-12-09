@@ -142,5 +142,7 @@ Nutzerwunsch: **auch die Symbole im XP-Stil, allgemein alles an Windows XP orien
   60-Hz-/16-Stufen-Lautstärke, Sinus = Dreieck), Typprüfung und Build sauber. Im Browser geprüft:
   Grenzen-Leiste und Knopf, Filtertyp-Auswahl mit Rückgängig, Ebenen-Hinweise, Sound-Menü.
 
-Nächster Schritt: Feedback des Nutzers (bitte Retro-Sounds mit und ohne „Console limits“
-vergleichen, Filter-Hüllkurve und Echo anhören), dann Etappe 5.
+Feedback: Die Konsolen-Grenzen bleiben bei neuen Retro-Sounds standardmäßig an
+(Nutzerentscheidung, 09.12.2026).
+
+Nächster Schritt: Etappe 5 (mehr Kategorien, Mehr-Ebenen-Vorlagen), sobald der Nutzer sie freigibt.
