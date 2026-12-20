@@ -46,6 +46,25 @@ jobs:
           print(f'{len(notes[:5])} patch notes written')
           EOF
 
+      - name: 📁 Make sure the target folder exists
+        env:
+          FTP_HOST: ${{ secrets.FTP_SERVER }}
+          FTP_USER: ${{ secrets.FTP_USERNAME }}
+          FTP_PASS: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          # Die SFTP-Action legt im reinen SFTP-Modus keinen Ordner an.
+          command -v lftp >/dev/null || sudo apt-get install -y lftp
+          lftp -c "
+            set sftp:auto-confirm yes;
+            set sftp:connect-program \"ssh -a -x -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null\";
+            set net:timeout 15;
+            set net:max-retries 3;
+            set cmd:fail-exit yes;
+            open -u \"$FTP_USER\",\"$FTP_PASS\" sftp://\"$FTP_HOST\";
+            mkdir -p -f /dist/blipworks;
+            bye
+          "
+
       - name: 🚀 Deploy to IONOS via SFTP
         uses: wlixcc/SFTP-Deploy-Action@v1.2.4
         with:
