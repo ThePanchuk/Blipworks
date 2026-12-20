@@ -20,14 +20,16 @@
   .desk { background: radial-gradient(ellipse at 50% 20%, #5b8fd6 0%, #3a6ea5 45%, #24508a 100%); }
   .logo { display: flex; align-items: center; gap: .22em; line-height: 1; }
   .logo svg { width: 1.05em; height: 1.05em; flex: none; filter: drop-shadow(0 .04em .06em rgba(0,0,0,.45)); }
-  .logo .w { font-family: 'Trebuchet MS', Tahoma, sans-serif; font-weight: bold; font-style: italic; color: #fff;
-             letter-spacing: -.01em; text-shadow: .03em .04em 0 #0a246a, 0 .06em .18em rgba(0,0,0,.45); }
+  /* Same lettering as the app's title bar (src/ui/xp/xp.css .xp-titlebar-text: Trebuchet MS bold 13px,
+     text-shadow 1px 1px #0f1089), scaled up: the hard shadow grows with the font size (1/13 em). */
+  .logo .w { font-family: 'Trebuchet MS', Tahoma, sans-serif; font-weight: bold; font-style: normal; color: #fff;
+             text-shadow: .077em .077em 0 #0f1089; }
   .logo .w b { color: #ffd27a; }
   .win { position: absolute; border-radius: 8px 8px 0 0; background: #0831d9; padding: 0 3px 3px;
          box-shadow: 0 18px 50px rgba(0,0,0,.45); }
   .win .bar { height: 30px; border-radius: 7px 7px 0 0; display: flex; align-items: center; gap: 6px; padding: 0 5px 0 8px;
               background: linear-gradient(180deg, #3d95ff 0%, #0a5adb 12%, #0058e6 50%, #0050d8 88%, #0040b8 100%);
-              color: #fff; font: bold 13px 'Trebuchet MS', Tahoma, sans-serif; text-shadow: 1px 1px 0 #0a1f6a; }
+              color: #fff; font: bold 13px 'Trebuchet MS', Tahoma, sans-serif; text-shadow: 1px 1px 0 #0f1089; }
   .win .bar svg { width: 16px; height: 16px; }
   .win .bar .t { flex: 1; }
   .win .bar i { width: 21px; height: 21px; border-radius: 3px; border: 1px solid #fff; display: inline-grid; place-items: center;
