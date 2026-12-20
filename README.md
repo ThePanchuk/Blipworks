@@ -45,6 +45,22 @@ native dialogs, and a small JavaScript player that plays recipes directly in a g
 React 19, TypeScript, Vite, an own synthesis engine in plain TypeScript (no Web Audio graph),
 `wasm-media-encoders` for OGG/MP3 (loaded on demand), Electron for the desktop app.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/) – the Windows installer is being set up for signing.
+
+- Only installers built by the GitHub Actions workflow `.github/workflows/desktop.yml` from this repository's source
+  code are signed. Nothing built elsewhere and no third-party program is signed.
+- **Committers and reviewers:** [ThePanchuk](https://github.com/ThePanchuk)
+- **Approvers:** [ThePanchuk](https://github.com/ThePanchuk) – every release is approved by hand before it is signed.
+
+### Privacy
+
+This program will not transfer any information to other networked systems unless specifically requested by the
+user or the person installing or operating it. Blipworks has no accounts, no telemetry and no online services; projects
+and settings stay on your computer.
+
 ## Licence
 
 [GPL-3.0](LICENSE). The MP3 encoder (LAME, inside `wasm-media-encoders`) is LGPL. The look is inspired by
