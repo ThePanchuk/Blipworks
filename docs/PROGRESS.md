@@ -236,3 +236,22 @@ schneiden, rückwärts, Schleife, Tune), dann Etappe 7 (Export).
 
 Nächster Schritt: Feedback des Nutzers (bitte exportieren und die Dateien in einem Spiel/Player
 öffnen), dann Etappe 8 (Bibliothek + Projekte).
+
+
+## 2026-12-20 – Öffentlich, Webseite und erste Desktop-App
+
+- GitHub-Repo `ThePanchuk/Blipworks` angelegt, **öffentlich**, Lizenz GPL-3.0 (`LICENSE`, Hinweis im About-Dialog),
+  Branch `master` → `main`.
+- Live unter https://thepanchuk.com/blipworks/ (Deploy bei jedem Push, `.github/workflows/deploy.yml`),
+  Eintrag auf der Portfolio-Seite (Kategorie Apps) mit Knöpfen „Press Start“, „GitHub“, „Download“.
+  Screenshots in `portfolio/previews/` (5 × 1600 × 1000).
+- **Desktop-App, Vorstufe von Etappe 9:** `desktop/` = Electron-Hülle (`app://blipworks`), normales Fenster,
+  Exporte über den nativen Speichern-Dialog, Selbsttest `BLIPWORKS_SELFTEST` (rendert jede Kategorie, lokal
+  bestanden), Symbol `desktop/build/icon.png` (`scripts/make-icon.cjs`). Installer für Windows + Mac baut
+  `.github/workflows/desktop.yml` (Knopfdruck) und legt sie nach `/dist/blipworks/download/`.
+  Offen für Etappe 9: rahmenloses XP-Fenster, eigene Datei-Dialoge, Projektordner.
+- `CLAUDE.md` ist jetzt eine englische Anleitung für alle, die das Repo mit Claude benutzen; Betreiber-Notizen
+  in `docs/MAINTAINER.md`, dazu `README.md`. `.claude/launch.json` nur noch lokal.
+- Test-Zugang `__bw` hat jetzt auch `categories`.
+
+Nächster Schritt unverändert: Feedback zu Etappe 7, dann Etappe 8 (Bibliothek + Projekte).

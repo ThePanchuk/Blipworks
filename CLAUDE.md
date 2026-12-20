@@ -1,50 +1,106 @@
-# Blipworks
+# Blipworks – guide for Claude
 
-Soundeffekt-Generator für Videospiele (8-Bit bis realistisch), Oberfläche im Windows-XP-Stil.
-Endprodukt: Desktop-App, komplett offline. Plan: `docs/PLAN.md` · Stand: `docs/PROGRESS.md` ·
-Design: `docs/design/README.md`.
+Blipworks is a sound effect generator for video games – from 8-bit blips to realistic explosions, footsteps,
+rain or engines. Every sound is a JSON **recipe** (layers of oscillators, noise, FM, modal resonators, scatter
+and samples, plus effects) that the engine renders on the user's computer. The interface imitates Windows XP.
+Product goal: a desktop app that works completely offline; the browser version is for trying it out.
 
-## Arbeitsweise
+This file is written for **anyone** who downloaded or cloned the repository and works on it with Claude
+(Claude Code, the Claude desktop app, or similar). Read it fully before changing code.
 
-- In Etappen nach `docs/PLAN.md`. Nach jeder Etappe: Tests, Typprüfung, Build, Browser-Check,
-  Eintrag in `docs/PROGRESS.md`, lokaler Commit – dann auf Feedback des Nutzers warten.
-- Lokal committen; pushen nur auf ausdrücklichen Wunsch.
-- Oberflächentexte englisch, Doku/Kommentare/Tests deutsch.
-- Nichts, was Netz braucht: keine CDN-Schriften, keine Online-APIs, keine Telemetrie.
-- XP-Look nur nachempfunden: keine Microsoft-Logos, -Bilder oder -Schriftdateien einbinden.
+> **Maintainer only:** if `git remote -v` shows `ThePanchuk/Blipworks` *and* you are working for its owner, also
+> read `docs/MAINTAINER.md` first (deployment to thepanchuk.com, push rules, stage workflow, local quirks).
+> Everyone else: ignore the deploy workflows – a fork has no secrets, and nothing here needs a server.
 
-## Node-Falle (wie HumPad)
+Further reading (written in German): `docs/PLAN.md` (plan in 10 stages, dependency licences),
+`docs/PROGRESS.md` (what is done, decisions), `docs/design/README.md` (XP colours, icon rules).
 
-System-Node unter Program Files ist 18.15 und zu alt. Werkzeuge direkt mit dem fnm-Node starten:
-`C:/Users/stepa/AppData/Roaming/fnm/node-versions/v20.20.2/installation/node.exe`.
-`npm install` ggf. mit `--legacy-peer-deps`.
+## First steps when a user hands you this repository
 
-## Dev-Server
+1. Check Node: `node --version` must be **≥ 20.19** (Vite 8). `.node-version` names the version used here.
+2. Install: `npm install` (if npm complains about peer dependencies: `npm install --legacy-peer-deps`).
+3. Verify: `npm test` (Vitest, ~200 tests) and `npm run build` (type check + build) should both pass.
+4. Run: `npm run dev` → http://localhost:3100. In Claude Code you can add a `.claude/launch.json` entry
+   (`npm`, `["run", "dev"]`, port 3100) to preview it in the built-in browser.
+5. Ask the user what they want to do – make sounds for their game, add a sound category, tweak the engine,
+   build the desktop app …
 
-Port 3100, Eintrag `blipworks-dev` in `.claude/launch.json` (hier und in `AIgames/.claude/`).
-Mit `?test` hängt die Seite `window.__bw = { store, renderCached, importAudioFile }` an.
+No accounts, API keys, cloud services or AI models are needed – and none may be added (see conventions).
 
-## Aufbau
+## Commands
 
-- `src/engine/` – reines TypeScript, ohne DOM: `recipe.ts` (Rezept v5, `normalizeRecipe` wandelt ältere um), `limits.ts` (Konsolen-Grenzen,
-  welche Ebenen klingen, `soundLength`),
-  `rng.ts` (Seed-Zufall), `presets.ts` (Kategorien mit Gruppen/Varianten, `generate`, `mutate`),
-  `kit.ts` + `world.ts` (Baukasten und mehrschichtige Grundrezepte der Geräusch-Kategorien),
-  `scatter.ts` (Streu-Ebene), `samples.ts` (Aufnahmen-Speicher, Aufbereitung, WAV/base64),
-  `sampler.ts` (Sample-Ebene abspielen), `blip.ts` (.blip mit eingebetteten Aufnahmen),
-  `export.ts` (Export-Einstellungen, Pegel, WAV 16/24, Varianten, ZIP), `dsp.ts` (Oszillatoren, Filter, Rauschen, Hall),
-  `render.ts` (Rezept → Samples, Schleifen, Bewegung), `analysis.ts` (Pegel, Wellenform).
-- `src/app/` – `store.ts` (Zustand, Rückgängig), `params.ts` (Regler ↔ Rezept), `session.ts`
-  (Render-Zwischenspeicher, Sitzung merken, .blip speichern/öffnen), `samplebank.ts`
-  (Audiodatei einlesen, Aufnahmen in IndexedDB), `encoders.ts` (OGG/MP3 über `wasm-media-encoders`,
-  per `import()` nachgeladen; LAME ist LGPL), Export-Einstellungen in `session.ts`.
-- `src/audio/player.ts` – spielt fertige Samples ab.
-- `src/ui/xp/` – XP-Bausteine; **jeder neue Knopf nutzt `Button`, `ToolButton`, `Radio`, `Checkbox`,
-  `Select` oder `xp-tasklink`/`xp-listitem` – nie ungestylte `<button>`s** (Nutzerwunsch: alles im XP-Stil).
-- `src/ui/xp/icons.tsx` – alle Symbole im XP-Stil (Regeln in `docs/design/README.md`), Prüfseite `?icons`.
-  Tooltips über `data-tip` (gelbe XP-Tooltips), nie `title`.
-- `src/ui/App.tsx` + `panels.tsx` – Hauptfenster und Reiter-Inhalte.
-- **Design-Grundsatz (Nutzerwunsch): alles orientiert sich an Windows XP** – Knöpfe, Symbole,
-  Schrift (Tahoma 11 px), Tooltips, Bildlaufleisten, Dialoge.
-- Tests: `node node_modules/vitest/vitest.mjs run` · Typen: `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json`
-  (jeweils mit dem fnm-Node).
+```bash
+npm run dev            # dev server on port 3100
+npm test               # unit tests (tests/ mirrors src/)
+npx tsc --noEmit       # type check only
+npm run build          # type check + production build → dist/ (relative paths, runs from any folder)
+npm run preview        # serve the production build
+```
+
+If `npm run …` picks up an old system Node, call the tools directly with a current `node`:
+`node node_modules/vitest/vitest.mjs run`, `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json`,
+`node node_modules/vite/bin/vite.js build`.
+
+Test hook: open the app with `?test` to get `window.__bw = { store, renderCached, importAudioFile, categories }`
+(e.g. `__bw.store.pickCategory('laser'); __bw.store.generate()`). `?icons` shows all icons on one page.
+In browser tests, intercept downloads (patch `HTMLAnchorElement.prototype.click`) instead of saving files.
+
+## Using Blipworks for a game (no code changes)
+
+Pick a category on the left (Coin, Jump, Laser, Explosion … Footsteps, Rain, Engine), choose *Retro 8-bit* or
+*Realistic*, press **Generate** until you like it, **Mutate** for small changes, fine-tune in the tabs
+*Basics / Layers / Effects*, then **Export** (WAV 16/24-bit, OGG, MP3, optionally several variations as a ZIP).
+*Save recipe* writes a `.blip` file that can be opened and changed later (own recordings are embedded).
+
+## Architecture
+
+- `src/engine/` – plain TypeScript, no DOM, fully tested: `recipe.ts` (recipe v5; `normalizeRecipe` upgrades
+  older ones), `limits.ts` (console limits: which layers sound, `soundLength`), `rng.ts` (seeded randomness),
+  `presets.ts` (categories with groups/variants, `generate`, `mutate`), `kit.ts` + `world.ts` (building blocks
+  and multi-layer base recipes of the world categories), `scatter.ts` (scatter layer), `samples.ts` (recording
+  store, preparation, WAV/base64), `sampler.ts` (sample layer), `blip.ts` (`.blip` files with embedded
+  recordings), `export.ts` (export settings, level, WAV 16/24, variations, ZIP), `dsp.ts` (oscillators,
+  filters, noise, reverb), `render.ts` (recipe → samples, loops, movement), `analysis.ts` (level, waveform).
+- `src/app/` – `store.ts` (state, undo/redo), `params.ts` (sliders ↔ recipe), `session.ts` (render cache,
+  remembered session, save/open `.blip`, export settings), `samplebank.ts` (read audio files, recordings in
+  IndexedDB), `encoders.ts` (OGG/MP3 via `wasm-media-encoders`, loaded with `import()` on first use).
+- `src/audio/player.ts` – plays rendered samples.
+- `src/ui/xp/` – XP building blocks. **Every new control uses `Button`, `ToolButton`, `Radio`, `Checkbox`,
+  `Select` or `xp-tasklink`/`xp-listitem` – never an unstyled `<button>`.** Icons live in `src/ui/xp/icons.tsx`
+  (rules in `docs/design/README.md`). Tooltips via `data-tip` (yellow XP tooltips), never `title`.
+- `src/ui/App.tsx` + `panels.tsx` – main window and tab contents.
+- `desktop/` – Electron shell around the unchanged web app (see below).
+
+## Desktop app (Electron)
+
+```bash
+npx vite build --mode desktop                 # web app → desktop/app
+cd desktop && npm install                     # once; if node_modules/electron/dist is missing:
+node node_modules/electron/install.js         #   download the Electron binary
+npx electron .                                # start (inside desktop/)
+BLIPWORKS_SELFTEST=out.json BLIPWORKS_FAKE_AUDIO=1 npx electron .   # self test → out.json + out.png
+node scripts/check-selftest.cjs out.json      # evaluate it
+CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win nsis --x64 --publish never
+                                              # → desktop/release/Blipworks-Setup-<version>.exe (unsigned)
+```
+
+The page loads from `app://blipworks/index.html` (`protocol.handle` in `desktop/main.cjs`); exports open the
+native save dialog. Mac builds need a Mac (`--mac dmg --universal`); `.github/workflows/desktop.yml` shows the
+full recipe. Version of the installer: `version` in `desktop/package.json` (keep it equal to `package.json`).
+Ready-made installers: https://thepanchuk.com (Blipworks → Download).
+Still planned (stage 9): frameless XP window, own file dialogs, project folder on disk.
+
+## Conventions
+
+- **Offline only:** no CDN fonts, no online APIs, no telemetry, no AI generation, no bundled third-party samples.
+- **Everything looks like Windows XP** (buttons, icons, Tahoma 11 px, tooltips, scrollbars, dialogs) – but only
+  imitated: never include Microsoft logos, images or font files.
+- UI text in English. Identifiers in English. Existing comments, tests and docs are German – keep the language
+  of the file you edit.
+- Engine code stays pure (no DOM) and gets unit tests in `tests/`. Recipe changes need a version bump and an
+  upgrade path in `normalizeRecipe`.
+- New runtime dependencies only after checking version and licence (`docs/PLAN.md`); the project is GPL-3.0,
+  the MP3 encoder (LAME) is LGPL.
+- Storage keys stay prefixed `blipworks.`, the IndexedDB database is called `blipworks`; no absolute paths
+  (`/assets/…`, `fetch('/…')`) – the web build runs under a sub-path and inside Electron.
+- After each change: `npm test`, type check, build, and a look in the browser.
