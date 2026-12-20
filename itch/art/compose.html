@@ -5,7 +5,7 @@
 <title>Blipworks itch.io art</title>
 <!--
   Builds the itch.io page images. One image per URL parameter, rendered headless at the exact size:
-    compose.html?img=banner      960 × 240, transparent  → itch/images/logo-banner.png
+    compose.html?img=banner      1280 × 240 (full header width) → itch/images/logo-banner.png
     compose.html?img=cover       630 × 500               → itch/images/cover-630x500.png
     compose.html?img=embed       1280 × 800              → itch/images/embed-bg.png
     compose.html?img=background  2560 × 1440             → itch/images/page-background.png
@@ -87,14 +87,16 @@ function wave(c, w, h, kind, seed = 3) {
   }
 }
 
-const sizes = { banner: [960, 240], cover: [630, 500], embed: [1280, 800], background: [2560, 1440], devlog: [1280, 640] };
+const sizes = { banner: [1280, 240], cover: [630, 500], embed: [1280, 800], background: [2560, 1440], devlog: [1280, 640] };
 const [W, H] = sizes[img];
 document.documentElement.style.width = W + 'px';
 
 if (img === 'banner') {
-  root.innerHTML = `<div class="stage" style="width:${W}px;height:${H}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
+  // Background = the app's title bar gradient (src/ui/xp/xp.css .xp-titlebar), stretched to the banner height.
+  root.innerHTML = `<div class="stage" style="width:${W}px;height:${H}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    background:linear-gradient(180deg, #0997ff 0%, #0053ee 8%, #0050ee 40%, #0066ff 88%, #0066ff 93%, #005bff 95%, #003dd7 96%, #003dd7 100%)">
     ${logo(128)}
-    <div style="font:bold 22px Tahoma;letter-spacing:.2em;color:#fff;text-shadow:1px 2px 0 #0a246a,0 0 10px rgba(0,0,0,.5)">SOUND EFFECTS FOR GAMES</div></div>`;
+    <div style="font:bold 22px Tahoma;letter-spacing:.2em;color:#fff;text-shadow:2px 2px 0 #0f1089">SOUND EFFECTS FOR GAMES</div></div>`;
 }
 
 if (img === 'cover') {

@@ -56,13 +56,13 @@ Downloads für Windows und macOS. Texte für Nutzer auf Englisch.
 | Cover image (630 × 500) | `itch/images/cover-630x500.png` |
 | Screenshots (in dieser Reihenfolge) | `itch/screenshots/1-retro-coin.png` … `5-rain-loop.png` |
 | Gameplay video or trailer | keins |
-| Theme → Banner (Header) | `itch/images/logo-banner.png` (transparentes PNG, mittig) |
+| Theme → Banner (Header) | `itch/images/logo-banner.png` (1280 × 240, volle Kopfbreite, Hintergrund = Verlauf der Titelleiste, mittig) |
 | Theme → Background | `itch/images/page-background.jpg` (2560 × 1440; Repeat: None, Align: Center, Fixed) |
 | Theme → Embed BG | `itch/images/embed-bg.png` (1280 × 800) |
 | Devlog-Bild oben | `itch/images/devlog-header.png` |
 
 Bilder neu erzeugen: `itch/art/compose.html?img=banner|cover|embed|background|devlog` headless in genau der
-Größe aus dem Kommentar oben in der Datei aufnehmen (Banner mit transparentem Hintergrund), Hintergrund danach als
+Größe aus dem Kommentar oben in der Datei aufnehmen (Banner ohne Transparenz, 1280 × 240), Hintergrund danach als
 JPG speichern. Die Screenshots sind die Portfolio-Bilder (`portfolio/previews/`).
 
 ## Theme (Edit theme)
