@@ -255,3 +255,10 @@ Nächster Schritt: Feedback des Nutzers (bitte exportieren und die Dateien in ei
 - Test-Zugang `__bw` hat jetzt auch `categories`.
 
 Nächster Schritt unverändert: Feedback zu Etappe 7, dann Etappe 8 (Bibliothek + Projekte).
+
+## itch.io-Veröffentlichung vorbereitet (2026-12-20)
+
+- Seite, Beschreibung, Theme und erster Devlog in `itch/` (PAGE.md, DEVLOG.md, Bilder aus `itch/art/compose.html`).
+- Browser-Build für itch.io: `node scripts/build-itch.mjs` (Vite-Modus `itch`, relative Pfade, ZIP nach `itch-build/`).
+- `.github/workflows/itch.yml`: bei Tag `v*` oder per Knopfdruck Browser-Version + Installer per butler auf itch.io.
+- Ablauf und Regeln in `docs/MAINTAINER.md`, Abschnitt „itch.io“.

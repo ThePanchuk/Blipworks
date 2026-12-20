@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import pkg from './package.json' with { type: 'json' };
 
 // Relative Pfade: derselbe Build läuft unter thepanchuk.com/blipworks/ und in der Electron-Hülle.
-// `--mode desktop` schreibt nach desktop/app (siehe desktop/main.cjs).
+// `--mode desktop` schreibt nach desktop/app (siehe desktop/main.cjs), `--mode itch` nach dist-itch/ (scripts/build-itch.mjs).
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
   base: './',
@@ -12,7 +12,9 @@ export default defineConfig(({ mode }) => ({
   build:
     mode === 'desktop'
       ? { outDir: 'desktop/app', emptyOutDir: true, chunkSizeWarningLimit: 900 }
-      : { chunkSizeWarningLimit: 900 },
+      : mode === 'itch'
+        ? { outDir: 'dist-itch', emptyOutDir: true, chunkSizeWarningLimit: 900 }
+        : { chunkSizeWarningLimit: 900 },
   server: { port: 3100, strictPort: true },
   test: {
     include: ['tests/**/*.test.ts'],

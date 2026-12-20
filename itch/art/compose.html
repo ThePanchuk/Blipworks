@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blipworks itch.io art</title>
+<!--
+  Builds the itch.io page images. One image per URL parameter, rendered headless at the exact size:
+    compose.html?img=banner      960 × 240, transparent  → itch/images/logo-banner.png
+    compose.html?img=cover       630 × 500               → itch/images/cover-630x500.png
+    compose.html?img=embed       1280 × 800              → itch/images/embed-bg.png
+    compose.html?img=background  2560 × 1440             → itch/images/page-background.png
+    compose.html?img=devlog      1280 × 640              → itch/images/devlog-header.png
+  See itch/PAGE.md ("Bilder neu erzeugen"). XP look is imitated with CSS only (Tahoma/Trebuchet from the
+  system, no Microsoft images or logos).
+-->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: transparent; font-family: Tahoma, 'Segoe UI', sans-serif; }
+  .stage { position: relative; overflow: hidden; }
+  .desk { background: radial-gradient(ellipse at 50% 20%, #5b8fd6 0%, #3a6ea5 45%, #24508a 100%); }
+  .logo { display: flex; align-items: center; gap: .22em; line-height: 1; }
+  .logo svg { width: 1.05em; height: 1.05em; flex: none; filter: drop-shadow(0 .04em .06em rgba(0,0,0,.45)); }
+  .logo .w { font-family: 'Trebuchet MS', Tahoma, sans-serif; font-weight: bold; font-style: italic; color: #fff;
+             letter-spacing: -.01em; text-shadow: .03em .04em 0 #0a246a, 0 .06em .18em rgba(0,0,0,.45); }
+  .logo .w b { color: #ffd27a; }
+  .win { position: absolute; border-radius: 8px 8px 0 0; background: #0831d9; padding: 0 3px 3px;
+         box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+  .win .bar { height: 30px; border-radius: 7px 7px 0 0; display: flex; align-items: center; gap: 6px; padding: 0 5px 0 8px;
+              background: linear-gradient(180deg, #3d95ff 0%, #0a5adb 12%, #0058e6 50%, #0050d8 88%, #0040b8 100%);
+              color: #fff; font: bold 13px 'Trebuchet MS', Tahoma, sans-serif; text-shadow: 1px 1px 0 #0a1f6a; }
+  .win .bar svg { width: 16px; height: 16px; }
+  .win .bar .t { flex: 1; }
+  .win .bar i { width: 21px; height: 21px; border-radius: 3px; border: 1px solid #fff; display: inline-grid; place-items: center;
+                background: linear-gradient(180deg, #5a9bff, #1f63e0); font: bold 12px Tahoma; font-style: normal; color: #fff; }
+  .win .bar i.x { background: linear-gradient(180deg, #ef8a6a, #c8401c); }
+  .win .body { background: #ece9d8; border: 1px solid #fff; padding: 10px; }
+  .display { background: #000; border: 2px inset #9a9a9a; overflow: hidden; position: relative; }
+  .btn { display: inline-block; padding: 4px 16px; border: 1px solid #003c74; border-radius: 3px; font: 12px Tahoma;
+         background: linear-gradient(180deg, #fff 0%, #ecebe6 80%, #d6d0c5 100%); color: #000; }
+  .chips { display: flex; gap: 8px; }
+  .chip { padding: 5px 12px; border: 1px solid #003c74; border-radius: 3px; font: bold 13px Tahoma; color: #000;
+          background: linear-gradient(180deg, #fff 0%, #ecebe6 80%, #d6d0c5 100%); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+  .chip.on { color: #fff; border-color: #1d5f1d; text-shadow: 1px 1px 0 #1d4f1d;
+             background: linear-gradient(180deg, #7fd36a 0%, #3c9a3c 50%, #2f7f2f 100%); }
+  canvas { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<template id="icon">
+  <svg viewBox="0 0 24 24"><defs><linearGradient id="b" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#C9D2DF"/><stop offset="1" stop-color="#8492A9"/></linearGradient><linearGradient id="w" x2="0" y2="1"><stop offset="0" stop-color="#FFD27A"/><stop offset="1" stop-color="#E46A00"/></linearGradient></defs>
+    <path d="M3 8.5h4l6-5v17l-6-5H3z" fill="url(#b)" stroke="#4A566C"/>
+    <path d="M15.5 8.5a4.5 4.5 0 0 1 0 7M18.2 5.5a8.5 8.5 0 0 1 0 13" fill="none" stroke="#A44A00" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M15.5 8.5a4.5 4.5 0 0 1 0 7M18.2 5.5a8.5 8.5 0 0 1 0 13" fill="none" stroke="url(#w)" stroke-width="1.8" stroke-linecap="round"/></svg>
+</template>
+<div id="root"></div>
+<script>
+const img = new URLSearchParams(location.search).get('img') || 'cover';
+const root = document.getElementById('root');
+const icon = document.getElementById('icon').innerHTML;
+const logo = (size) => `<div class="logo" style="font-size:${size}px">${icon}<span class="w">Blipworks</span></div>`;
+const win = (title, x, y, w, h, body, extra = '') =>
+  `<div class="win" style="left:${x}px;top:${y}px;width:${w}px;${extra}"><div class="bar">${icon}<span class="t">${title}</span><i>_</i><i>□</i><i class="x">×</i></div>
+   <div class="body" style="height:${h}px">${body}</div></div>`;
+
+// green oscilloscope waveforms on black, like the preview display of the app
+function wave(c, w, h, kind, seed = 3) {
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  let s = seed; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(40,120,40,.45)'; g.lineWidth = 1;
+  for (let x = w / 10; x < w; x += w / 10) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+  g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+  g.fillStyle = '#3cff3c';
+  const mid = h / 2;
+  for (let x = 0; x < w; x++) {
+    const t = x / w;
+    let a;
+    if (kind === 'coin') a = t < 0.28 ? 0.85 : t < 0.65 ? 0.85 * Math.pow(0.55, Math.floor((t - 0.28) / 0.07) + 1) : 0;
+    else if (kind === 'boom') a = (t < 0.02 ? t / 0.02 : Math.exp(-(t - 0.02) * 4.2)) * (0.55 + 0.45 * rnd());
+    else if (kind === 'laser') a = t < 0.05 ? 0.9 : t < 0.55 ? 0.9 * (1 - (t - 0.05) * 1.3) : 0;
+    else a = 0.35 + 0.25 * rnd() * (0.6 + 0.4 * Math.sin(t * 40)); // rain
+    const v = Math.max(0, a) * mid * 0.92;
+    if (v > 0.5) g.fillRect(x, mid - v, 1, v * 2);
+  }
+}
+
+const sizes = { banner: [960, 240], cover: [630, 500], embed: [1280, 800], background: [2560, 1440], devlog: [1280, 640] };
+const [W, H] = sizes[img];
+document.documentElement.style.width = W + 'px';
+
+if (img === 'banner') {
+  root.innerHTML = `<div class="stage" style="width:${W}px;height:${H}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
+    ${logo(128)}
+    <div style="font:bold 22px Tahoma;letter-spacing:.2em;color:#fff;text-shadow:1px 2px 0 #0a246a,0 0 10px rgba(0,0,0,.5)">SOUND EFFECTS FOR GAMES</div></div>`;
+}
+
+if (img === 'cover') {
+  root.innerHTML = `<div class="stage desk" style="width:${W}px;height:${H}px">
+    <div style="position:absolute;left:0;right:0;top:34px;display:flex;flex-direction:column;align-items:center;gap:10px">
+      ${logo(84)}
+      <div style="font:bold 21px Tahoma;color:#fff;text-shadow:1px 1px 0 #0a246a">8-bit blips to realistic blasts</div></div>
+    ${win('Explosion 07 - Blipworks', 60, 190, 510, 200,
+      `<div style="font:11px Tahoma;color:#0046d5;margin-bottom:5px">Preview</div>
+       <div class="display" style="height:130px"><canvas id="w1" style="position:static"></canvas></div>
+       <div style="margin-top:8px;display:flex;gap:6px"><span class="btn"><b>Play</b></span><span class="btn">Generate</span><span class="btn">Mutate</span><span class="btn">Export...</span></div>`)}
+    <div class="chips" style="position:absolute;left:0;right:0;bottom:22px;justify-content:center">
+      <span class="chip on">Free</span><span class="chip">Browser</span><span class="chip">Windows</span><span class="chip">macOS</span><span class="chip">Open source</span></div>
+  </div>`;
+  wave(document.getElementById('w1'), 486, 126, 'boom', 9);
+}
+
+if (img === 'embed') {
+  root.innerHTML = `<div class="stage" style="width:${W}px;height:${H}px;background:#3a6ea5">
+    <img src="../screenshots/1-retro-coin.png" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(5px) brightness(.55)">
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(36,80,138,.35),rgba(20,44,90,.85) 75%)"></div>
+    <div style="position:absolute;left:0;right:0;top:140px;display:flex;justify-content:center">${logo(150)}</div>
+    <div style="position:absolute;left:0;right:0;top:520px;text-align:center;font:bold 26px Tahoma;letter-spacing:.2em;color:#fff;text-shadow:2px 2px 0 #0a246a">SOUND EFFECTS FOR GAMES</div>
+    <div style="position:absolute;left:0;right:0;bottom:40px;text-align:center;font:17px Tahoma;color:#dfe8f7;text-shadow:1px 1px 0 #0a246a">Runs fully offline in your browser &middot; no account, no AI &middot; export WAV, OGG, MP3</div>
+  </div>`;
+}
+
+if (img === 'background') {
+  const shots = ['1-retro-coin', '2-explosion-layers', '3-laser-effects', '5-rain-loop'];
+  root.innerHTML = `<div class="stage desk" style="width:${W}px;height:${H}px">
+    ${win('Coin 04 - Blipworks', 60, 120, 640, 250, `<div class="display" style="height:228px"><canvas id="cva" style="position:static"></canvas></div>`, 'transform:rotate(-3deg)')}
+    ${win('Rain 16 - Blipworks', 140, 560, 600, 230, `<div class="display" style="height:208px"><canvas id="cvb" style="position:static"></canvas></div>`, 'transform:rotate(2deg)')}
+    ${win('Laser 10 - Blipworks', 1860, 180, 620, 240, `<div class="display" style="height:218px"><canvas id="cvc" style="position:static"></canvas></div>`, 'transform:rotate(3deg)')}
+    ${win('Explosion 07 - Blipworks', 1820, 640, 660, 260, `<div class="display" style="height:238px"><canvas id="cvd" style="position:static"></canvas></div>`, 'transform:rotate(-2deg)')}
+    <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(36,80,138,0) 60%,#24508a 100%)"></div>
+  </div>`;
+  wave(document.getElementById('cva'), 614, 224, 'coin');
+  wave(document.getElementById('cvb'), 574, 204, 'rain', 5);
+  wave(document.getElementById('cvc'), 594, 214, 'laser');
+  wave(document.getElementById('cvd'), 634, 234, 'boom', 21);
+}
+
+if (img === 'devlog') {
+  root.innerHTML = `<div class="stage desk" style="width:${W}px;height:${H}px">
+    ${win('Coin 04 - Blipworks', 40, 400, 420, 170, `<div class="display" style="height:148px"><canvas id="cva" style="position:static"></canvas></div>`, 'transform:rotate(-4deg);opacity:.9')}
+    ${win('Explosion 07 - Blipworks', 820, 410, 420, 170, `<div class="display" style="height:148px"><canvas id="cvb" style="position:static"></canvas></div>`, 'transform:rotate(4deg);opacity:.9')}
+    <div style="position:absolute;left:0;right:0;top:110px;display:flex;flex-direction:column;align-items:center;gap:22px">
+      ${logo(140)}
+      <div style="font:bold 34px Tahoma;color:#fff;text-shadow:2px 2px 0 #0a246a">Now on itch.io &middot; browser + desktop</div></div>
+  </div>`;
+  wave(document.getElementById('cva'), 394, 144, 'coin');
+  wave(document.getElementById('cvb'), 394, 144, 'boom', 4);
+}
+</script>
+</body>
+</html>
