@@ -5,3 +5,9 @@ release/
 .DS_Store
 .claude/settings.local.json
 .vitest/
+desktop/node_modules/
+desktop/app/
+desktop/release/
+
+# lokale Startkonfiguration (Pfade dieses Rechners)
+.claude/launch.json

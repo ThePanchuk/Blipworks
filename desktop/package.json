@@ -1,0 +1,55 @@
+{
+  "name": "blipworks-desktop",
+  "productName": "Blipworks",
+  "version": "0.7.0",
+  "private": true,
+  "description": "Blipworks desktop app – sound effects for games",
+  "author": "ThePanchuk",
+  "license": "GPL-3.0-only",
+  "main": "main.cjs",
+  "devDependencies": {
+    "electron": "45.2.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.thepanchuk.blipworks",
+    "productName": "Blipworks",
+    "copyright": "ThePanchuk",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "app/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Blipworks",
+      "artifactName": "Blipworks-Setup-${version}.exe"
+    },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "category": "public.app-category.music",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "artifactName": "Blipworks-${version}-universal.dmg"
+    },
+    "publish": null,
+    "compression": "maximum"
+  }
+}

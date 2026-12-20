@@ -753,6 +753,7 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
           </p>
           <p>Sound effects for games – from 8-bit blips to realistic blasts.</p>
           <p>Everything is made on your computer. No internet, no accounts, no AI.</p>
+          <p>Free and open source under the GPL-3.0. MP3 export uses LAME (LGPL).</p>
         </div>
       </div>
     </Dialog>

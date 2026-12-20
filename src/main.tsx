@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { importAudioFile, restoreSamples } from './app/samplebank';
 import { loadSession, renderCached, saveSession } from './app/session';
-import { usedSamples } from './engine';
+import { CATEGORIES, usedSamples } from './engine';
 import { SoundStore } from './app/store';
 import { App } from './ui/App';
 import { IconSheet } from './ui/IconSheet';
@@ -24,7 +24,12 @@ void restoreSamples(usedSamples(store.getState().recipe)).then(() => store.touch
 
 // Test-Zugang für automatische Browser-Prüfungen (nur mit ?test)
 if (new URLSearchParams(location.search).has('test')) {
-  (window as unknown as Record<string, unknown>).__bw = { store, renderCached, importAudioFile };
+  (window as unknown as Record<string, unknown>).__bw = {
+    store,
+    renderCached,
+    importAudioFile,
+    categories: CATEGORIES.map((c) => c.id),
+  };
 }
 
 createRoot(document.getElementById('root')!).render(
