@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CATEGORIES, generate, mutate, presetRecipe } from '../src/engine/presets';
+import { CATEGORIES, generate, presetRecipe } from '../src/engine/presets';
+import { mutate } from '../src/engine/vary';
 import { DEFAULT_SAMPLE_RATE, envelopeAt, render, tailLength } from '../src/engine/render';
 import { countDistinct, peak, rms, waveformPath, zeroCrossingRate } from '../src/engine/analysis';
 import { CATEGORY_IDS, type Mode, type Recipe } from '../src/engine/recipe';

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Coin Cart – Blipworks player example</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 12px; background: #3a6ea5; font: 11px Tahoma, Verdana, sans-serif; color: #000; }
+      .window { width: min(646px, 100%); border: 3px solid #0831d9; border-top: 0; border-radius: 8px 8px 0 0; background: #ece9d8; box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.4); }
+      h1 { margin: 0 -3px; padding: 7px 10px; border-radius: 8px 8px 0 0; background: linear-gradient(#3a93ff, #0453e0 18%, #0457ea 80%, #0340b8); color: #fff; font: bold 13px 'Trebuchet MS', Tahoma, sans-serif; text-shadow: 1px 1px #0f1089; }
+      canvas { display: block; width: 100%; height: auto; touch-action: none; }
+      .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 10px; }
+      .bar label { display: inline-flex; align-items: center; gap: 5px; }
+      .bar span { margin-left: auto; color: #555; }
+      button { min-width: 75px; height: 23px; border: 1px solid #003c74; border-radius: 3px; background: linear-gradient(#fff, #ecebe5 86%, #d8d0c4); font: inherit; }
+      button:hover { box-shadow: inset 0 0 0 2px #f9b83e; }
+      button:active { background: #e3e2da; }
+    </style>
+  </head>
+  <body>
+    <div class="window">
+      <h1>Coin Cart</h1>
+      <canvas id="game" width="640" height="400" aria-label="Coin Cart: catch coins, avoid bombs"></canvas>
+      <div class="bar">
+        <button id="start" disabled>Loading</button>
+        <label><input type="checkbox" id="mute" /> Mute</label>
+        <label>Volume <input type="range" id="volume" min="0" max="1" step="0.05" value="0.6" /></label>
+        <span>Arrow keys, mouse or finger</span>
+      </div>
+    </div>
+
+    <script src="../blipworks-player.js"></script>
+    <script src="sounds.js"></script>
+    <script>
+      // ---------------------------------------------------------------- sound
+      const $ = (id) => document.getElementById(id);
+      const sfx = new Blipworks.BlipPlayer({ volume: 0.6 });
+
+      // Five slightly different coins, so catching many of them doesn't get boring.
+      // With a web server you would write: sfx.load('sounds.json', { ... })
+      sfx.load(SOUNDS, { variations: { Coin: 5, Explosion: 3 } }).then(() => {
+        $('start').disabled = false;
+        $('start').textContent = 'Start';
+      });
+
+      $('mute').onchange = (e) => (sfx.muted = e.target.checked);
+      $('volume').oninput = (e) => (sfx.volume = Number(e.target.value));
+
+      // Things on the left are heard on the left.
+      const panAt = (x) => (x / 320 - 1) * 0.8;
+
+      // ---------------------------------------------------------------- game
+      const canvas = $('game');
+      const g = canvas.getContext('2d');
+      const keys = new Set();
+      const cart = { x: 320, v: 0 };
+      let engine = null; // the running engine sound
+      let things = [];
+      let state = 'title';
+      let pointer = null;
+      let score = 0, best = 0, lives = 3, level = 1, wait = 0, shake = 0;
+
+      function start() {
+        sfx.play('Click');
+        engine?.stop();
+        engine = sfx.play('Engine', { volume: 0.25, rate: 0.7, loop: true });
+        things = [];
+        score = 0; lives = 3; level = 1; wait = 0.5;
+        cart.x = 320; cart.v = 0;
+        state = 'play';
+        $('start').textContent = 'Restart';
+      }
+
+      function gameOver() {
+        engine.stop(0.4); // fade out
+        best = Math.max(best, score);
+        state = 'over';
+        things = [];
+      }
+
+      function update(dt) {
+        shake = Math.max(0, shake - dt);
+        if (state !== 'play') return;
+
+        let push = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
+        if (!push && pointer !== null) push = Math.max(-1, Math.min(1, (pointer - cart.x) / 40));
+        cart.v += (push * 420 - cart.v) * Math.min(1, dt * 8);
+        cart.x = Math.max(36, Math.min(604, cart.x + cart.v * dt));
+
+        // The faster the cart, the higher the engine.
+        engine.setRate(0.7 + Math.abs(cart.v) / 420, 0.05);
+        engine.setPan(panAt(cart.x));
+
+        wait -= dt;
+        if (wait <= 0) {
+          wait = Math.max(0.35, 1 - level * 0.08) * (0.7 + Math.random() * 0.6);
+          things.push({ x: 30 + Math.random() * 580, y: -15, bomb: Math.random() < 0.3 });
+        }
+        for (const t of things) {
+          t.y += (110 + level * 22) * dt;
+          if (t.y > 312 && t.y < 350 && Math.abs(t.x - cart.x) < 42) {
+            t.gone = true;
+            if (t.bomb) {
+              sfx.play('Explosion', { pan: panAt(t.x) });
+              shake = 0.4;
+              lives--;
+            } else {
+              score++;
+              sfx.play('Coin', { pan: panAt(t.x), volume: 0.7 });
+              if (score % 10 === 0) {
+                level++;
+                sfx.play('Level up');
+              }
+            }
+          } else if (t.y > 360) {
+            t.gone = true;
+            if (!t.bomb) sfx.play('Miss', { pan: panAt(t.x), volume: 0.4 });
+          }
+        }
+        things = things.filter((t) => !t.gone);
+        if (lives <= 0) gameOver();
+      }
+
+      function draw(time) {
+        g.save();
+        if (shake) g.translate((Math.random() - 0.5) * shake * 20, (Math.random() - 0.5) * shake * 20);
+        const sky = g.createLinearGradient(0, 0, 0, 360);
+        sky.addColorStop(0, '#2f7be0');
+        sky.addColorStop(1, '#cfe8ff');
+        g.fillStyle = sky;
+        g.fillRect(-20, -20, 680, 440);
+        g.fillStyle = '#5bb23c';
+        g.beginPath();
+        g.ellipse(180, 400, 420, 110, 0, 0, 7);
+        g.ellipse(560, 400, 320, 80, 0, 0, 7);
+        g.fill();
+        g.fillStyle = '#3d8a27';
+        g.fillRect(-20, 358, 680, 60);
+
+        for (const t of things) {
+          g.save();
+          g.translate(t.x, t.y);
+          if (t.bomb) {
+            g.fillStyle = '#26262e';
+            g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fill();
+            g.fillStyle = '#8d8d9c';
+            g.beginPath(); g.arc(-4, -5, 3.5, 0, 7); g.fill();
+            g.strokeStyle = '#c9a26b'; g.lineWidth = 3;
+            g.beginPath(); g.moveTo(5, -12); g.quadraticCurveTo(8, -21, 14, -19); g.stroke();
+            g.fillStyle = Math.sin(time / 40) > 0 ? '#ffd23f' : '#ff5a1f';
+            g.beginPath(); g.arc(15, -19, 4, 0, 7); g.fill();
+          } else {
+            g.scale(Math.max(0.15, Math.abs(Math.cos(time / 180 + t.x))), 1);
+            g.fillStyle = '#ffcf3f'; g.strokeStyle = '#a66a00'; g.lineWidth = 2.5;
+            g.beginPath(); g.arc(0, 0, 12, 0, 7); g.fill(); g.stroke();
+            g.fillStyle = '#e09a10';
+            g.fillRect(-2, -6, 4, 12);
+          }
+          g.restore();
+        }
+
+        g.save();
+        g.translate(cart.x, 340);
+        g.fillStyle = '#d8402a'; g.strokeStyle = '#7c1a0d'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(-36, -22); g.lineTo(36, -22); g.lineTo(28, 6); g.lineTo(-28, 6); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#f7a392';
+        g.fillRect(-31, -18, 62, 4);
+        for (const x of [-18, 18]) {
+          g.save();
+          g.translate(x, 10); g.rotate(cart.x / 9);
+          g.fillStyle = '#2b2b33'; g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill();
+          g.fillStyle = '#c9ced8'; g.fillRect(-6, -1.5, 12, 3); g.fillRect(-1.5, -6, 3, 12);
+          g.restore();
+        }
+        g.restore();
+
+        g.textAlign = 'left';
+        text(`Coins ${score}`, 14, 28, 18);
+        text(`Level ${level}`, 14, 50, 13);
+        g.textAlign = 'right';
+        text(`Lives ${lives}`, 626, 28, 18);
+        g.textAlign = 'center';
+        if (state === 'title') { text('Coin Cart', 320, 150, 44); text('Catch the coins. Avoid the bombs.', 320, 186, 17); }
+        if (state === 'over') { text('Game over', 320, 150, 44); text(`${score} coins, best ${best}. Press Restart to play again.`, 320, 186, 17); }
+        g.restore();
+      }
+
+      function text(s, x, y, size) {
+        g.font = `bold ${size}px 'Trebuchet MS', Tahoma, sans-serif`;
+        g.lineWidth = size / 6; g.lineJoin = 'round';
+        g.strokeStyle = '#0b2a6b'; g.strokeText(s, x, y);
+        g.fillStyle = '#fff'; g.fillText(s, x, y);
+      }
+
+      $('start').onclick = start;
+      addEventListener('keydown', (e) => {
+        if (!e.key.startsWith('Arrow') || e.target.id === 'volume') return;
+        keys.add(e.key);
+        pointer = null;
+      });
+      addEventListener('keyup', (e) => keys.delete(e.key));
+      addEventListener('blur', () => keys.clear());
+      const follow = (e) => (pointer = ((e.clientX - canvas.getBoundingClientRect().left) / canvas.clientWidth) * 640);
+      canvas.addEventListener('pointerdown', follow);
+      canvas.addEventListener('pointermove', follow);
+
+      // Silence while the tab is in the background.
+      document.addEventListener('visibilitychange', () => (document.hidden ? sfx.context.suspend() : sfx.context.resume()));
+
+      let last = performance.now();
+      requestAnimationFrame(function frame(now) {
+        update(Math.min(0.05, (now - last) / 1000));
+        last = now;
+        draw(now);
+        requestAnimationFrame(frame);
+      });
+    </script>
+  </body>
+</html>

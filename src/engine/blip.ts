@@ -3,6 +3,7 @@
  * (`samples: { [Kennung]: { name, rate, pcm16 } }`). So bleibt eine Datei vollständig,
  * auch auf einem anderen Rechner. Rezepte ohne Aufnahmen sehen aus wie bisher.
  */
+import { isPack } from './pack';
 import { normalizeRecipe, parseRecipe, type Recipe } from './recipe';
 import { decodeSample, encodeSample, getSample, registerSample, type EncodedSample, type SampleData } from './samples';
 
@@ -29,7 +30,9 @@ export function serializeBlip(r: Recipe): string {
  */
 export function parseBlip(text: string): { recipe: Recipe; samples: SampleData[] } {
   const recipe = parseRecipe(text);
-  const raw = (JSON.parse(text) as { samples?: Record<string, unknown> }).samples;
+  const data = JSON.parse(text) as { samples?: Record<string, unknown> };
+  if (isPack(data)) throw new Error('This file is a sound pack for games. Blipworks opens single recipe files (.blip).');
+  const raw = data.samples;
   const samples: SampleData[] = [];
   if (raw && typeof raw === 'object') {
     for (const id of usedSamples(recipe)) {

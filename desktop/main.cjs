@@ -87,9 +87,9 @@ function setUpIpc() {
     if (!SELFTEST) {
       const last = readJson(dataFile('settings.json')).saveDir;
       const ext = path.extname(name).slice(1);
-      const label = { wav: 'WAV audio', ogg: 'OGG audio', mp3: 'MP3 audio', zip: 'ZIP archive', blip: 'Blipworks recipe' }[ext];
+      const label = { wav: 'WAV audio', ogg: 'OGG audio', mp3: 'MP3 audio', zip: 'ZIP archive', blip: 'Blipworks recipe', json: 'Sound pack for games' }[ext];
       const res = await dialog.showSaveDialog(win, {
-        title: ext === 'blip' ? 'Save recipe' : 'Export sound',
+        title: { blip: 'Save recipe', json: 'Save sounds for a game' }[ext] ?? (name === 'blipworks-player.zip' ? 'Save player' : 'Export sound'),
         defaultPath: path.join(typeof last === 'string' && isDir(last) ? last : app.getPath('documents'), name),
         filters: [{ name: label, extensions: [ext] }],
       });
@@ -262,6 +262,8 @@ async function selfTest(w) {
       bw.library.add(bw.store.getState().recipe);
       await bw.library.flush();
       out.library = bw.library.getState().sounds.length === before + 1 && bw.library.getState().stored;
+      const player = await fetch('player/blipworks-player.zip');
+      out.player = player.ok && (await player.arrayBuffer()).byteLength > 50000;
       return out;
     })()`);
     await new Promise((r) => setTimeout(r, 500));

@@ -5,7 +5,7 @@
 import { useMemo, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { groupSounds, type Library, type Project, type SavedSound } from '../app/library';
 import { Select } from './xp/controls';
-import { CategoryIcon, CopyIcon, DeleteIcon, ExportIcon, FolderIcon, RenameIcon, SaveIcon, WarningIcon } from './xp/icons';
+import { CategoryIcon, CopyIcon, DeleteIcon, ExportIcon, FolderIcon, RenameIcon, SaveIcon, WarningIcon, WebGameIcon } from './xp/icons';
 
 export interface MySoundsActions {
   open: (s: SavedSound) => void;
@@ -17,6 +17,8 @@ export interface MySoundsActions {
   newProject: () => void;
   renameProject: (p: Project) => void;
   removeProject: (p: Project) => void;
+  /** Dialog „Use in a web game“ mit den Sounds dieses Projekts. */
+  webGame: (p: Project) => void;
   /** Nur Desktop-App: Exportordner des Projekts. */
   chooseFolder: (p: Project) => void;
   openFolder: (p: Project) => void;
@@ -202,6 +204,9 @@ export function MySounds({
         )}
         {folder && (
           <>
+            <button type="button" className="xp-tasklink" onClick={() => actions.webGame(folder)} data-tip="Play these sounds in a JavaScript game, without audio files">
+              <WebGameIcon /> Use in a web game
+            </button>
             <button type="button" className="xp-tasklink" onClick={() => actions.renameProject(folder)}>
               <RenameIcon /> Rename this project
             </button>

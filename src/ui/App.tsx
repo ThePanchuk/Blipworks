@@ -41,6 +41,7 @@ import {
 import type { SoundStore, TabId } from '../app/store';
 import { playSamples, stopPlayback } from '../audio/player';
 import { MySounds, type MySoundsActions } from './MySounds';
+import { WebGameDialog } from './WebGameDialog';
 import { BasicsTab, EffectsTab, ExportTab, LayersTab, WaveDisplay, type ExportActions, type LayerActions } from './panels';
 import type { SliderHandlers } from './ParamSlider';
 import { Balloon, Button, Checkbox, Group, Radio, Tabs, TaskPanel, ToolButton, ToolSeparator } from './xp/controls';
@@ -82,7 +83,7 @@ const SHORTCUTS: readonly [string, string][] = [
   ['Alt+letter', 'Open a menu (File, Edit, View, Sound, Tools, Help)'],
 ];
 
-type DialogId = 'about' | 'keys' | 'recipe' | null;
+type DialogId = 'about' | 'keys' | 'recipe' | 'webGame' | null;
 
 /** Nachfragen zu „My sounds“. */
 type Ask =
@@ -429,6 +430,10 @@ export function App({ store, library }: { store: SoundStore; library: Library })
       newProject: () => setAsk({ kind: 'newProject' }),
       renameProject: (project) => setAsk({ kind: 'renameProject', project }),
       removeProject: (project) => setAsk({ kind: 'removeProject', project }),
+      webGame: (project) => {
+        changeShelf({ target: project.id });
+        setDialog('webGame');
+      },
       chooseFolder: (project) => void chooseFolder(project),
       openFolder: (project) =>
         void desktop?.openFolder(project.id).then((ok) => {
@@ -508,6 +513,8 @@ export function App({ store, library }: { store: SoundStore; library: Library })
           ? [{ label: 'Export to another &place...', disabled: exportBusy !== null, hint: `Without this, exports of this project go to ${exportFolder}`, onSelect: () => void doExport(true) }]
           : []),
         { label: 'Export se&ttings...', hint: 'Choose format, level and variations.', onSelect: () => store.setTab('export') },
+        { separator: true },
+        { label: 'Use in a &web game...', hint: 'Play your sounds in a JavaScript game, without audio files.', onSelect: () => setDialog('webGame') },
         { separator: true },
         { label: 'E&xit', disabled: !desktop, hint: 'Close Blipworks.', onSelect: () => desktop?.close() },
       ],
@@ -795,6 +802,7 @@ export function App({ store, library }: { store: SoundStore; library: Library })
 
       <TooltipLayer />
       {dialog === 'about' && <AboutDialog onClose={() => setDialog(null)} />}
+      {dialog === 'webGame' && <WebGameDialog recipe={r} library={lib} project={shelf.target} onClose={() => setDialog(null)} />}
       {dialog === 'keys' && <KeysDialog onClose={() => setDialog(null)} />}
       {ask?.kind === 'newProject' && (
         <PromptDialog

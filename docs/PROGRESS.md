@@ -302,4 +302,26 @@ Nächster Schritt unverändert: Feedback zu Etappe 7, dann Etappe 8 (Bibliothek 
 - **Veröffentlicht am 2026-12-21:** Webseite, Installer für Windows + Mac (Selbsttest auf beiden bestanden), itch.io
   (html5/windows/mac 0.9.0, neue Seitenbeschreibung, Devlog https://thepanchuk.itch.io/blipworks/devlog/1889729).
 
-Nächster Schritt: Feedback, dann Etappe 10 (Player-Bibliothek).
+## 2026-12-21 – Etappe 10: Player-Bibliothek ✅ (Version 1.0.0, noch nicht veröffentlicht)
+
+- **Player** (`src/player/`, Klasse `BlipPlayer`): spielt Rezepte direkt im Browser-Spiel, mit derselben Engine wie das
+  Programm. Gerechnet wird einmal beim Laden, danach nur noch abgespielt. 27 KB, gepackt ~12 KB, keine Abhängigkeiten.
+  Als Script (`Blipworks.BlipPlayer`) und als Modul, dazu Typen für TypeScript.
+- **Kann:** Pakete oder einzelne `.blip` laden, Varianten (nie zweimal dieselbe hintereinander), Lautstärke/Tempo/Richtung
+  auch während des Abspielens, Schleifen, Ausblenden, Stummschalten, Stimmen-Grenze. Entsperrt den Ton bei der ersten
+  Eingabe; kurze Sounds von davor verfallen, Schleifen starten dann. Unbekannte Namen warnen nur.
+- **Lautstärke wie im Programm:** Der StereoPanner senkt Mono in der Mitte um 3 dB, `panGain` gleicht das aus
+  (gemessen: Spitze 0,891 = −1 dBFS in der Mitte und ganz links).
+- **Klang-Paket** `sounds.json` (`src/engine/pack.ts`): alle Sounds eines Projekts, eine Zeile je Sound (~1 KB), Aufnahmen
+  eingebettet und nur einmal. Doppelte Namen bekommen eine Nummer.
+- **In Blipworks:** *File → Use in a web game* und derselbe Befehl bei jedem Projekt in „My sounds“: Player speichern,
+  Sounds speichern, Code kopieren.
+- **Beispielspiel** „Coin Cart“ (`player/example/`), läuft auch per Doppelklick ohne Server. **Anleitung:** `player/README.md`.
+- **Build:** `scripts/player-plugin.mjs` legt alles unter `player/` in jeden Build (Webseite, itch.io, Desktop) – offline dabei.
+- `mutate` und die Varianten liegen jetzt in `vary.ts`, der ZIP-Schreiber in `zip.ts` (Player und Build-Skript brauchen
+  die Kategorien nicht).
+- 234 Tests grün, Desktop-Selbsttest mit neuer Prüfung „Player-Bibliothek liegt bei“ bestanden.
+- **Offen – Lizenz des Players:** Er steht wie alles unter GPL-3.0. Wer ihn in sein Spiel einbaut und das Spiel
+  verbreitet, müsste es damit auch unter GPL stellen. Entscheidung des Betreibers steht aus.
+
+Nächster Schritt: Lizenz entscheiden, dann Version 1.0.0 veröffentlichen (Webseite, Installer, itch.io nach Rückfrage).

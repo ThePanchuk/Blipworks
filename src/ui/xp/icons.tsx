@@ -868,6 +868,29 @@ export function RenameIcon({ size = 16 }: P): ReactElement {
   );
 }
 
+/** Spiel im Webbrowser: Fenster mit Spielfeld und Klangwellen. */
+export function WebGameIcon({ size = 16 }: P): ReactElement {
+  return (
+    <Icon size={size}>
+      {(u) => (
+        <>
+          <defs>
+            <Lin id={`${u}t`} stops={[[0, '#5AA0FF'], [1, '#0A4AD6']]} />
+            <Lin id={`${u}s`} stops={[[0, '#EAF4FF'], [1, '#A9CFF5']]} />
+            <Lin id={`${u}g`} stops={[[0, '#7FD64F'], [1, '#2F8F1D']]} />
+          </defs>
+          <rect x="1.5" y="2.5" width="21" height="17" rx="1.5" fill={`url(#${u}s)`} stroke="#1D3F8A" />
+          <path d="M2 8V4a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v4z" fill={`url(#${u}t)`} />
+          <rect x="17" y="4.2" width="3" height="2.4" fill="#E8553A" />
+          <path d="M2 15.5h20V18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" fill={`url(#${u}g)`} />
+          <circle cx="8" cy="12" r="2.6" fill="#FFCF3F" stroke="#A66A00" />
+          <path d="M13 10a3 3 0 0 1 0 4.4M15.8 9a5.4 5.4 0 0 1 0 6" fill="none" stroke="#D65F00" strokeWidth="1.6" strokeLinecap="round" />
+        </>
+      )}
+    </Icon>
+  );
+}
+
 /** Pfeil nach oben/unten zum Verschieben. */
 export function MoveIcon({ size = 16, down = false }: P & { down?: boolean }): ReactElement {
   return (

@@ -36,9 +36,9 @@ Desktop app (Electron): see the section “Desktop app” in [`CLAUDE.md`](CLAUD
 
 ## Status
 
-Work in progress (version 0.9): engine, XP interface, layers, effects and console limits, world sounds, sample
-import, export, a sound library with projects and the desktop app (own window, native dialogs, export straight into
-your game's folder) are done. Still planned: a small JavaScript player that plays recipes directly in a game.
+Version 1.0: engine, XP interface, layers, effects and console limits, world sounds, sample import, export, a sound
+library with projects, the desktop app (own window, native dialogs, export straight into your game's folder) and the
+[JavaScript player](player/README.md) that plays recipes directly in a web game, without audio files.
 Notes in `docs/` (German).
 
 ## Tech

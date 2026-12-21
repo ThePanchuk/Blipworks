@@ -1,10 +1,11 @@
 /**
- * Kategorien, Grundrezepte je Modus sowie Generate und Mutate.
- * Generate und Mutate sind reine Funktionen: gleicher Seed → gleiches Ergebnis.
+ * Kategorien, Grundrezepte je Modus und Generate (Mutate: siehe vary.ts).
+ * Generate ist eine reine Funktion: gleicher Seed → gleiches Ergebnis.
  */
 import { type Base, type LayerSeed } from './kit';
-import { createRng, jitter, pick, range, type Rng } from './rng';
+import { createRng, pick, range } from './rng';
 import { normalizeRecipe, RECIPE_VERSION, type CategoryId, type Mode, type Recipe, type Wave } from './recipe';
+import { vary } from './vary';
 import { WORLD_REAL, WORLD_RETRO } from './world';
 
 export interface Variant {
@@ -151,64 +152,6 @@ const RETRO_DUTIES = [0.125, 0.25, 0.5] as const;
 /** Sägezahn fehlt bewusst: den kann der 8-Bit-Chip der Konsolen-Grenzen nicht. */
 const RETRO_WAVES: readonly Wave[] = ['square', 'square', 'triangle'];
 
-/** Verändert alle „klangformenden“ Zahlen eines Rezepts um bis zu ±amount. */
-function vary(r: Recipe, rng: Rng, amount: number): Recipe {
-  const q = structuredClone(r);
-  q.length *= jitter(rng, amount);
-  q.attack *= jitter(rng, amount);
-  q.pitch.start *= jitter(rng, amount);
-  q.pitch.end *= jitter(rng, amount);
-  if (q.pitch.jumpRatio > 0) {
-    q.pitch.jumpAt *= jitter(rng, amount);
-  }
-  q.pitch.vibratoDepth *= jitter(rng, amount);
-  q.pitch.vibratoRate *= jitter(rng, amount);
-  q.filter.cutoff *= jitter(rng, amount);
-  if (q.filter.cutoffEnd > 0) q.filter.cutoffEnd *= jitter(rng, amount);
-  if (q.filter.envAmount !== 0) q.filter.envAmount *= jitter(rng, amount);
-  q.filter.envDecay *= jitter(rng, amount);
-  q.drive *= jitter(rng, amount);
-  if (q.echo.mix > 0) q.echo.time *= jitter(rng, amount * 0.5);
-  if (q.downsample > 0) q.downsample *= jitter(rng, amount * 0.5);
-  q.space *= jitter(rng, amount);
-  q.motion.rate *= jitter(rng, amount);
-  q.motion.filter *= jitter(rng, amount);
-  q.motion.level *= jitter(rng, amount * 0.5);
-  for (const l of q.layers) {
-    l.level *= jitter(rng, amount * 0.5);
-    if (l.kind === 'noise' && l.rate > 0) l.rate *= jitter(rng, amount);
-    if (l.kind === 'fm') {
-      l.ratio *= jitter(rng, amount * 0.5);
-      l.index *= jitter(rng, amount);
-      l.indexEnd *= jitter(rng, amount);
-    }
-    if (l.kind === 'modal') {
-      l.decay *= jitter(rng, amount);
-      l.brightness *= jitter(rng, amount);
-    }
-    if (l.kind === 'noise') {
-      if (l.lowpass < 20000) l.lowpass *= jitter(rng, amount);
-      if (l.highpass > 20) l.highpass *= jitter(rng, amount);
-    }
-    if (l.kind === 'scatter') {
-      l.density *= jitter(rng, amount);
-      l.densityEnd *= jitter(rng, amount);
-      l.decay *= jitter(rng, amount);
-      l.spread *= jitter(rng, amount * 0.5);
-    }
-    if (l.env) {
-      l.env.length *= jitter(rng, amount);
-      l.env.attack *= jitter(rng, amount);
-      l.env.delay *= jitter(rng, amount);
-    }
-    if (l.pitch) {
-      l.pitch.start *= jitter(rng, amount);
-      l.pitch.end *= jitter(rng, amount);
-    }
-  }
-  return q;
-}
-
 /**
  * Neuer Sound aus einer Kategorie: Grundrezept, kräftig variiert. Im Retro-Modus werden
  * gelegentlich Wellenform und Tastgrad getauscht – das macht den typischen sfxr-Charme aus.
@@ -232,12 +175,4 @@ export function generate(category: CategoryId, mode: Mode, seed: number, variant
   r.seed = seed;
   r = normalizeRecipe(r);
   return r;
-}
-
-/** Kleine Abwandlung eines vorhandenen Sounds; der Charakter bleibt erhalten. */
-export function mutate(recipe: Recipe, seed: number, amount = 0.1): Recipe {
-  const rng = createRng(seed);
-  const r = vary(recipe, rng, amount);
-  r.seed = seed;
-  return normalizeRecipe(r);
 }

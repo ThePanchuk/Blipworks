@@ -335,6 +335,24 @@
   resize: vertical;
 }
 
+.bw-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bw-steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.bw-steps li > .bw-recipe {
+  align-self: stretch;
+}
+
 /* Schmale Fenster (Handy-Test) */
 @media (max-width: 760px) {
   .xp-desktop {

@@ -35,6 +35,7 @@ const checks = {
   'Schutz fremder Dateien': Boolean(d.other && d.other.conflicts && d.other.conflicts.length === 1),
   'keine Pfade im Dateinamen': d.escape === 'refused',
   'My sounds speichert': d.library === true,
+  'Player-Bibliothek liegt bei': d.player === true,
 };
 for (const [name, ok] of Object.entries(checks)) {
   console.log(`${ok ? 'ok    ' : 'FEHLER'} ${name}`);
