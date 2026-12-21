@@ -91,26 +91,28 @@ JPG speichern. Die Screenshots sind die Portfolio-Bilder (`portfolio/previews/`)
 <li><strong>Layers and effects</strong> for fine tuning: up to 8 layers, filters, bitcrush, echo, room and movement.</li>
 <li><strong>Seamless loops</strong> for wind, rain, fire and engines.</li>
 <li><strong>Your own recordings:</strong> drag an audio file in and use it as a layer.</li>
-<li><strong>Export</strong> as WAV (16/24 bit), OGG or MP3, or 3, 5 or 10 variations at once as a ZIP, so your footsteps don't all sound the same.</li>
+<li><strong>Export</strong> as WAV (16/24 bit), OGG or MP3, or 3, 5 or 10 variations at once, so your footsteps don't all sound the same.</li>
+<li><strong>My sounds:</strong> save sounds, sort them into projects and search them. Changes are saved automatically.</li>
 </ul>
 <h4>Browser or download</h4>
 <ul>
 <li><strong>Use it here in the browser.</strong> Works best with mouse and keyboard on a computer.</li>
-<li><strong>Desktop app for Windows and macOS</strong> (downloads below), with a native save dialog for your exports.</li>
+<li><strong>Desktop app for Windows and macOS</strong> (downloads below), with its own window, native save dialogs and an export folder per project, so sounds land right in your game.</li>
 <li>macOS: the app isn't notarized yet. On first start, right-click Blipworks and choose <em>Open</em>.</li>
 </ul>
 <h4>Open source, and made to work with Claude</h4>
 <p>Blipworks is open source (GPL-3.0). The full code is on GitHub: <a href="https://github.com/ThePanchuk/Blipworks">github.com/ThePanchuk/Blipworks</a></p>
 <p>The repository comes with a guide for <a href="https://claude.ai">Claude</a> (<code>CLAUDE.md</code>), so you can drive Blipworks from Claude: download or clone the repo, open the folder in Claude Code or the Claude desktop app and tell it what you need, for example <em>“Start Blipworks”</em>, <em>“Make ten retro coin sounds for my game”</em> or <em>“Add a sound category for swords”</em>. Claude reads the guide on its own.</p>
 <h4>Still in the works</h4>
-<p>This is version 0.7. Coming next: a sound library with projects, a proper desktop window with native dialogs, and a small JavaScript player that plays recipes directly in your game.</p>
+<p>This is version 0.9. Coming next: a small JavaScript player that plays recipes directly in your game.</p>
 <h4>Keyboard</h4>
 <table><thead><tr><th></th><th>Key</th></tr></thead><tbody>
 <tr><td>Play / stop</td><td>Space or P / Esc</td></tr>
 <tr><td>Generate / Mutate</td><td>G / M</td></tr>
 <tr><td>Pick a game sound category</td><td>1–8</td></tr>
 <tr><td>Export</td><td>Ctrl+E</td></tr>
-<tr><td>Save / open recipe</td><td>Ctrl+S / Ctrl+O</td></tr>
+<tr><td>Save in My sounds</td><td>Ctrl+S</td></tr>
+<tr><td>Save / open recipe file</td><td>Ctrl+Shift+S / Ctrl+O</td></tr>
 <tr><td>Undo / redo</td><td>Ctrl+Z / Ctrl+Y</td></tr>
 <tr><td>All shortcuts</td><td>F1</td></tr>
 </tbody></table>

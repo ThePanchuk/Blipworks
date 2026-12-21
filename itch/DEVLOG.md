@@ -47,3 +47,27 @@ es stimmt. Ebenso der Satz, dass die erzeugten Sounds frei verwendbar sind (steh
 
 Platzhalter `DEVLOG-HEADER`, `SCREENSHOT-RETRO`, `SCREENSHOT-LAYERS` beim Anlegen durch hochgeladene Bilder ersetzen
 (im itch.io-Editor über „Insert image“).
+
+# Zweiter Devlog-Eintrag (Version 0.9)
+
+| Feld | Wert |
+|---|---|
+| Title | `Blipworks 0.9: your sounds in projects, exports straight into your game` |
+| Type | Major Update |
+| Tags | `update`, `sound-effects`, `open-source` |
+| Bilder im Text | oben `itch/screenshots/6-my-sounds.png` |
+| Veröffentlichen | erst nach Freigabe durch den Nutzer |
+
+```html
+<p><img src="SCREENSHOT-MY-SOUNDS"></p>
+<p><strong>Blipworks now remembers your sounds, and the desktop app puts them right where your game needs them.</strong></p>
+<p><strong>My sounds</strong></p>
+<p>Press Ctrl+S and the sound stays in the new list on the left. Make a project for each game, move sounds between projects and search them. After that, every change is saved automatically. Generate always starts a new sound, so it never overwrites one you kept.</p>
+<p><strong>A real desktop app</strong></p>
+<p>The Windows and macOS version now has its own XP-style window and native save dialogs. The best part: give a project an export folder, for example the sound folder of your game. From then on, Export writes straight into it. Change a sound, press Ctrl+E, done. Files that weren't made from that sound are only replaced after a question.</p>
+<p><strong>Good to know</strong></p>
+<p>Ctrl+S used to save a recipe file. That is now Ctrl+Shift+S. In the browser your sounds are stored in the browser itself, so save important ones as recipe files too.</p>
+<p><strong>What's next</strong></p>
+<p>A small JavaScript player that plays recipes directly in your game, without audio files.</p>
+<p>Which sound is still missing? Tell me in the comments.</p>
+```
