@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-only
 /**
  * Klangquelle der Sample-Ebene: spielt einen Ausschnitt einer Aufnahme ab – gestimmt,
  * rückwärts oder als Schleife, auf Wunsch der Tonhöhenkurve folgend.

@@ -321,7 +321,9 @@ Nächster Schritt unverändert: Feedback zu Etappe 7, dann Etappe 8 (Bibliothek 
 - `mutate` und die Varianten liegen jetzt in `vary.ts`, der ZIP-Schreiber in `zip.ts` (Player und Build-Skript brauchen
   die Kategorien nicht).
 - 234 Tests grün, Desktop-Selbsttest mit neuer Prüfung „Player-Bibliothek liegt bei“ bestanden.
-- **Offen – Lizenz des Players:** Er steht wie alles unter GPL-3.0. Wer ihn in sein Spiel einbaut und das Spiel
-  verbreitet, müsste es damit auch unter GPL stellen. Entscheidung des Betreibers steht aus.
+- **Lizenz (Entscheidung des Betreibers, 2026-12-21):** Player und die Engine-Dateien darin stehen zusätzlich unter
+  MIT (`player/LICENSE.txt`), damit ihn jedes Spiel nutzen darf; das Programm bleibt GPL-3.0. Solche Dateien beginnen
+  mit `// SPDX-License-Identifier: MIT OR GPL-3.0-only`; `scripts/player-plugin.mjs` bricht ab, wenn der Player eine
+  Datei ohne diese Zeile enthielte.
 
-Nächster Schritt: Lizenz entscheiden, dann Version 1.0.0 veröffentlichen (Webseite, Installer, itch.io nach Rückfrage).
+Nächster Schritt: Version 1.0.0 veröffentlichen (Webseite, Installer, itch.io nach Rückfrage).

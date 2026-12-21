@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-only
 /**
  * Zufall mit Startwert (Seed). Gleicher Seed → gleiche Zahlenfolge, auf jedem Rechner.
  * Grundlage für reproduzierbares Generate/Mutate und für das Rauschen in der Engine.

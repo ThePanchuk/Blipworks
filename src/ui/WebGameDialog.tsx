@@ -88,7 +88,7 @@ export function WebGameDialog({
       <ol className="bw-steps">
         <li>
           <b>1. Save the player</b>
-          <span>A small script for your game, with a guide and an example game. You need it only once.</span>
+          <span>A small script for your game, with a guide and an example game. You need it only once. It is free to use in any game (MIT licence).</span>
           <Button isDefault onClick={() => void run(1, savePlayer)}>
             Save player...
           </Button>

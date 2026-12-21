@@ -4,6 +4,7 @@ Plays [Blipworks](https://thepanchuk.com/blipworks/) sounds in your web game –
 audio files. It uses the same sound engine as Blipworks, so everything sounds exactly as you made it.
 
 - **Small:** about 12 KB compressed, no dependencies. A sound is about 1 KB.
+- **Free for any game:** MIT licence, also for paid and closed-source games.
 - **Offline:** no requests except the files you ask it to load.
 - **Fast:** every sound is computed once while loading. After that, playing costs almost nothing.
 
@@ -102,4 +103,5 @@ Sounds made with *Seamless loop* repeat without a gap.
 
 ## Licence
 
-GPL-3.0, like Blipworks (see `LICENSE.txt`).
+MIT (see `LICENSE.txt`): use the player in any game, free or paid, open or closed source. Keep the licence notice
+with it – the line at the top of `blipworks-player.js` is enough. The sounds you make with Blipworks are yours anyway.

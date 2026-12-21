@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-only
 /**
  * Player-Bibliothek: spielt Blipworks-Rezepte direkt im Spiel ab, ohne Audiodateien.
  * Sie nutzt dieselbe Engine wie das Programm – ein Rezept klingt im Spiel also genau wie dort.

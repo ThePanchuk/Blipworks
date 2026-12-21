@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-only
 /**
  * Konsolen-Grenzen für den Retro-Modus: Der Klang verhält sich wie ein einfacher 8-Bit-Soundchip.
  *

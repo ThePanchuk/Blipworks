@@ -1,4 +1,4 @@
-/** Blipworks player – plays Blipworks recipes directly in your web game. See README.md. */
+/** Blipworks player – plays Blipworks recipes directly in your web game. See README.md. MIT licence. */
 
 /** A recipe as an object, for example the parsed content of a .blip file. */
 export type RecipeData = object;

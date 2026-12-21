@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-only
 /**
  * Klang-Paket für Spiele: viele Rezepte in einer JSON-Datei, dazu die benutzten Aufnahmen (jede nur einmal).
  * `{ blipworks: 1, sounds: { [Name]: Rezept }, samples?: { [Kennung]: … } }`

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-only
 /**
  * Ausgleich für den StereoPanner: Der macht Mono in der Mitte 3 dB leiser. So bleibt ein Sound in der Mitte
  * genau so laut wie in Blipworks, und auch ganz außen übersteuert kein Kanal.

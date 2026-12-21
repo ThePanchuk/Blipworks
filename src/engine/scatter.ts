@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-only
 /**
  * Streu-Ebene: viele kurze Einzelgeräusche zu zufälligen (oder gleichmäßigen) Zeitpunkten.
  * Daraus entstehen Regen, Feuerknistern, Blasen, Kies unter den Schuhen, Scherben und – mit

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-only
 /**
  * Rezept → Samples. Die Engine rechnet komplett selbst (kein Web Audio), damit Vorschau,
  * Export, Tests und die spätere Spiel-Bibliothek bitgenau denselben Klang liefern.

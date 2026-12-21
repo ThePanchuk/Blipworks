@@ -113,6 +113,9 @@ Licence notes for the installer: `desktop/THIRD-PARTY.txt` – update it when a 
   of the file you edit.
 - Engine code stays pure (no DOM) and gets unit tests in `tests/`. Recipe changes need a version bump and an
   upgrade path in `normalizeRecipe`.
+- **Licence of the player:** files that the player bundles start with `// SPDX-License-Identifier: MIT OR GPL-3.0-only`
+  and may be used under MIT. Such a file must never import a GPL-only file – the build stops if the player would
+  contain one. Code that is not yours (copied, ported) never goes into these files.
 - New runtime dependencies only after checking version and licence (`docs/PLAN.md`); the project is GPL-3.0,
   the MP3 encoder (LAME) is LGPL.
 - Storage keys stay prefixed `blipworks.`, the IndexedDB database is called `blipworks`; no absolute paths

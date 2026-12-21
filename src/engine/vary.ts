@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-only
 /**
  * Abwandlungen eines Rezepts: Mutate und die Varianten für Export und Player-Bibliothek.
  * Eigenes Modul ohne die Kategorien-Tabellen, damit der Player im Spiel klein bleibt.

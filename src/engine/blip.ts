@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-only
 /**
  * .blip-Datei: das Rezept als JSON, dazu die verwendeten Aufnahmen eingebettet
  * (`samples: { [Kennung]: { name, rate, pcm16 } }`). So bleibt eine Datei vollständig,

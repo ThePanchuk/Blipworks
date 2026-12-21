@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-only
 /**
  * Das Rezept ist die einzige Quelle der Wahrheit für einen Sound. Es wird gespeichert,
  * exportiert und später von der Player-Bibliothek im Spiel gelesen – deshalb versioniert.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-only
 /**
  * Kleine DSP-Bausteine: Oszillatoren mit optionaler Kantenglättung (PolyBLEP),
  * Zustandsvariablen-Filter, Rauschquellen und ein Hall nach Freeverb-Art.

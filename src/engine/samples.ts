@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-only
 /**
  * Aufnahmen (Samples) für die Sample-Ebene. Das Rezept speichert nur die Kennung einer Aufnahme;
  * die Samples selbst liegen in diesem Speicher – im Programm (IndexedDB), in .blip-Dateien

@@ -64,5 +64,10 @@ and settings stay on your computer.
 
 ## Licence
 
-[GPL-3.0](LICENSE). The MP3 encoder (LAME, inside `wasm-media-encoders`) is LGPL. The look is inspired by
+[GPL-3.0](LICENSE). The MP3 encoder (LAME, inside `wasm-media-encoders`) is LGPL.
+
+The **player for web games** may also be used under the [MIT licence](player/LICENSE.txt), so it can go into any game.
+This covers `player/`, `src/player/` and every source file that starts with
+`// SPDX-License-Identifier: MIT OR GPL-3.0-only` (the parts of the engine that the player contains). Contributions to
+these files are accepted under both licences. The look is inspired by
 Windows XP; no Microsoft logos, images or fonts are included.
