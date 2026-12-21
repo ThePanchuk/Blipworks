@@ -56,7 +56,7 @@ Platzhalter `DEVLOG-HEADER`, `SCREENSHOT-RETRO`, `SCREENSHOT-LAYERS` beim Anlege
 | Type | Major Update |
 | Tags | `update`, `sound-effects`, `open-source` |
 | Bilder im Text | oben `itch/screenshots/6-my-sounds.png` |
-| Veröffentlichen | erst nach Freigabe durch den Nutzer |
+| Veröffentlicht | 2026-12-21, https://thepanchuk.itch.io/blipworks/devlog/1889729 |
 
 ```html
 <p><img src="SCREENSHOT-MY-SOUNDS"></p>

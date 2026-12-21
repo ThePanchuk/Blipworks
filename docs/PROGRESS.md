@@ -298,6 +298,8 @@ Nächster Schritt unverändert: Feedback zu Etappe 7, dann Etappe 8 (Bibliothek 
 - **220 Tests** grün, Typprüfung und Builds sauber. Installer `Blipworks-Setup-0.9.0.exe` (116 MB, unsigniert) gebaut.
   An der gepackten bzw. laufenden App geprüft: Fensterknöpfe, Maximieren, Exit, Neustart mit allen Daten, Ändern und
   sofort schließen, echte Speichern- und Ordner-Dialoge, Rückfrage beim Ersetzen, 3 Varianten + Rezept im Ordner.
-  Nicht geprüft: Ziehen des Fensters mit der Maus, Installation auf einem Rechner, macOS (geht nur über GitHub Actions).
+  Nicht geprüft: Ziehen des Fensters mit der Maus, Installation auf einem Rechner.
+- **Veröffentlicht am 2026-12-21:** Webseite, Installer für Windows + Mac (Selbsttest auf beiden bestanden), itch.io
+  (html5/windows/mac 0.9.0, neue Seitenbeschreibung, Devlog https://thepanchuk.itch.io/blipworks/devlog/1889729).
 
 Nächster Schritt: Feedback, dann Etappe 10 (Player-Bibliothek).
