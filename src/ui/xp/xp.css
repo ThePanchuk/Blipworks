@@ -188,6 +188,27 @@ textarea {
   }
 }
 
+/* Desktop-App: Das Betriebssystem-Fenster hat keinen Rahmen, unseres füllt es ganz aus. */
+.xp-desktop.is-app {
+  padding: 0;
+  height: 100vh;
+  background: #0831d9;
+}
+.xp-desktop.is-app .xp-window {
+  border-radius: 0;
+  box-shadow: none;
+}
+.xp-desktop.is-app.is-max .xp-window {
+  border: 0;
+}
+/* Titelleiste zieht das Fenster; was darüber liegen kann, muss anklickbar bleiben. */
+.xp-desktop.is-app > .xp-window > .xp-titlebar {
+  -webkit-app-region: drag;
+}
+.xp-desktop.is-app :is(.xp-capbtn, .xp-dialog, .xp-balloon) {
+  -webkit-app-region: no-drag;
+}
+
 .xp-titlebar {
   height: 30px;
   flex: none;
@@ -659,6 +680,7 @@ textarea {
 /* ---------- Sprechblase ---------- */
 .xp-balloon {
   position: fixed;
+  overflow-wrap: anywhere; /* lange Dateipfade */
   right: 34px;
   bottom: 48px;
   max-width: 320px;
@@ -720,6 +742,7 @@ textarea {
   width: min(640px, 100%);
 }
 .xp-dialog-body {
+  overflow-wrap: anywhere;
   padding: 14px 16px;
   overflow: auto;
   display: flex;

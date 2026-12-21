@@ -276,8 +276,28 @@ Nächster Schritt unverändert: Feedback zu Etappe 7, dann Etappe 8 (Bibliothek 
   `projects`), `src/ui/MySounds.tsx`. Aufnahmen werden erst beim Öffnen geladen; aufgeräumt wird nur, wenn die
   Bibliothek vollständig gelesen wurde. Schreibfehler meldet die Leiste.
 - **209 Tests** grün, Typprüfung und Build sauber. Im Browser geprüft: Projekt anlegen, speichern, ändern,
-  Generate, neu laden, wieder öffnen. Noch nicht im Browser geprüft: Lösch- und Umbenenn-Dialoge, Suche,
-  Sounds mit eigenen Aufnahmen aus der Bibliothek, Handy-Breite, Desktop-App.
+  Generate, neu laden, wieder öffnen. Am selben Tag nachgeholt: Dialoge zum
+  Umbenennen und Löschen, doppelte Projektnamen, Suche, Kopie, Verschieben, Sound mit eigener Aufnahme nach Neuladen,
+  Handy-Breite – ohne Befund.
 - Bekannte Grenze: derselbe Sound in zwei Browser-Tabs gleichzeitig → die letzte Änderung gewinnt.
 
-Nächster Schritt: offene Prüfungen, Feedback, dann Etappe 9 (Desktop-App fertigstellen).
+## 2026-12-21 – Etappe 9: Desktop-App ✅ (Version 0.9.0)
+
+- **Rahmenloses XP-Fenster:** Unsere Titelleiste ist die echte – ziehen, Doppelklick, minimieren, maximieren,
+  schließen; verblasst, wenn das Fenster nicht aktiv ist. Größe und Position werden gemerkt. „File → Exit“ geht,
+  in der Taskleiste steht der Name des Sounds. Ecken bleiben eckig (`win.setShape()` holt den alten Windows-Rahmen hervor).
+- **Native Dialoge:** Export und „Save as recipe file“ fragen nach dem Ort, merken sich den Ordner und melden den Pfad.
+- **Exportordner je Projekt** (nur Desktop, z. B. der Sound-Ordner des Spiels): Exporte landen ohne Dialog dort, mehrere
+  Varianten als einzelne Dateien statt ZIP. Der eigene Export wird ohne Nachfrage erneuert; fremde Dateien und die
+  anderer Sounds nur nach Rückfrage. „Export to another place...“ umgeht den Ordner.
+- **Schließen ohne Datenverlust:** Das Fenster wartet, bis alles geschrieben ist (höchstens 2 s).
+- **Sicherheit:** Die Seite kennt keine Schreib-Pfade, nur Projekt-Kennungen; Dateinamen und Endungen prüft die Hülle.
+- Installer enthält `LICENSE.txt` und `THIRD-PARTY.txt`.
+- **Technik:** `desktop/main.cjs`, `desktop/preload.cjs`, `desktop/lib/files.cjs`, `src/app/desktop.ts`.
+  Der Selbsttest prüft jetzt auch Speichern, Projektordner und „My sounds“ – in einem eigenen Wegwerf-Profil.
+- **220 Tests** grün, Typprüfung und Builds sauber. Installer `Blipworks-Setup-0.9.0.exe` (116 MB, unsigniert) gebaut.
+  An der gepackten bzw. laufenden App geprüft: Fensterknöpfe, Maximieren, Exit, Neustart mit allen Daten, Ändern und
+  sofort schließen, echte Speichern- und Ordner-Dialoge, Rückfrage beim Ersetzen, 3 Varianten + Rezept im Ordner.
+  Nicht geprüft: Ziehen des Fensters mit der Maus, Installation auf einem Rechner, macOS (geht nur über GitHub Actions).
+
+Nächster Schritt: Feedback, dann Etappe 10 (Player-Bibliothek).

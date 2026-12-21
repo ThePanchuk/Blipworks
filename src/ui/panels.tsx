@@ -52,7 +52,7 @@ import {
 } from '../engine';
 import { ParamSlider, type SliderHandlers } from './ParamSlider';
 import { Button, Checkbox, DropdownButton, Group, Radio, Select } from './xp/controls';
-import { AddIcon, CopyIcon, DeleteIcon, ExportIcon, InfoIcon, LayerIcon, MoveIcon, OpenIcon, PlayIcon, SaveIcon, WarningIcon } from './xp/icons';
+import { AddIcon, CopyIcon, DeleteIcon, ExportIcon, FolderIcon, InfoIcon, LayerIcon, MoveIcon, OpenIcon, PlayIcon, SaveIcon, WarningIcon } from './xp/icons';
 
 type Edit = (fn: (d: Recipe) => void) => void;
 
@@ -481,6 +481,8 @@ export interface ExportActions {
   playVariation: (index: number) => void;
   save: () => void;
   open: () => void;
+  /** Exportordner für das Projekt des Sounds wählen (nur Desktop-App, sonst null). */
+  chooseFolder: (() => void) | null;
 }
 
 export function ExportTab({
@@ -489,10 +491,13 @@ export function ExportTab({
   settings: s,
   busy,
   actions,
+  folder,
 }: {
   recipe: Recipe;
   duration: number;
   settings: ExportSettings;
+  /** Exportordner des Projekts; dann entstehen einzelne Dateien statt einer ZIP. */
+  folder: string | null;
   /** Fortschritt während des Exports, sonst null. */
   busy: string | null;
   actions: ExportActions;
@@ -501,7 +506,7 @@ export function ExportTab({
   const ext = s.format;
   const files = Array.from({ length: s.variations }, (_, i) => exportFileName(recipe.name, ext, i, s.variations));
   const size = estimateBytes(duration, s) * s.variations;
-  const target = pack ? exportFileName(recipe.name, 'zip') : files[0];
+  const target = !pack ? files[0] : folder ? `${files[0]} … ${files[files.length - 1]}` : exportFileName(recipe.name, 'zip');
   return (
     <div className="bw-effects bw-export">
       <Group label="File format">
@@ -594,7 +599,7 @@ export function ExportTab({
               ))}
             </ul>
             <Checkbox checked={s.recipe} onChange={(v) => actions.change({ recipe: v })}>
-              Also put the recipe (.blip) into the ZIP file
+              {folder ? 'Also save the recipe (.blip)' : 'Also put the recipe (.blip) into the ZIP file'}
             </Checkbox>
           </>
         )}
@@ -604,11 +609,17 @@ export function ExportTab({
         <div>
           <b>{target}</b>
           <div className="bw-note">
-            {pack ? `ZIP file with ${s.variations} ${s.format.toUpperCase()} files` : s.format.toUpperCase()} · about {formatBytes(size)}
+            {pack ? `${folder ? '' : 'ZIP file with '}${s.variations} ${s.format.toUpperCase()} files` : s.format.toUpperCase()} · about {formatBytes(size)}
             {recipe.loop ? ' · seamless loop' : ''}
           </div>
+          {folder && <div className="bw-note bw-export-path">Goes to {folder}</div>}
         </div>
-        <Button bold isDefault disabled={busy !== null} onClick={actions.run} data-tip="Saves to your downloads folder (Ctrl+E)">
+        {actions.chooseFolder && !folder && (
+          <Button onClick={actions.chooseFolder} data-tip="Exports of this project are then saved there directly, for example into your game.">
+            <FolderIcon open /> Choose folder...
+          </Button>
+        )}
+        <Button bold isDefault disabled={busy !== null} onClick={actions.run} data-tip={folder ? 'Saves into the export folder of the project (Ctrl+E)' : 'Save the audio file (Ctrl+E)'}>
           {busy ?? 'Export'}
         </Button>
       </div>

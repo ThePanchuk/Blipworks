@@ -55,11 +55,11 @@ export interface ExportFile {
   type: string;
 }
 
-/**
- * Ein Sound → eine Audiodatei; mit Varianten (oder Rezept dazu) → eine ZIP-Datei mit allen.
- * `onProgress` bekommt (fertig, gesamt) für die Statusleiste.
- */
-export async function exportSound(r: Recipe, s: ExportSettings, onProgress?: (done: number, total: number) => void): Promise<ExportFile> {
+/** Bekommt (fertig, gesamt) für die Statusleiste. */
+export type ExportProgress = (done: number, total: number) => void;
+
+/** Alle Dateien eines Exports einzeln: der Sound bzw. seine Varianten, auf Wunsch mit Rezept. */
+export async function exportFiles(r: Recipe, s: ExportSettings, onProgress?: ExportProgress): Promise<ZipEntry[]> {
   const recipes = variationRecipes(r, s.variations, s.spread);
   const files: ZipEntry[] = [];
   for (let i = 0; i < recipes.length; i++) {
@@ -70,10 +70,15 @@ export async function exportSound(r: Recipe, s: ExportSettings, onProgress?: (do
     await new Promise((res) => setTimeout(res, 0));
   }
   onProgress?.(recipes.length, recipes.length);
-  if (recipes.length === 1 && !(s.recipe && s.variations > 1)) return { ...files[0], type: FORMAT_MIME[s.format] };
-  if (s.recipe) {
-    const blip = new TextEncoder().encode(serializeBlip(r));
-    files.push({ name: exportFileName(r.name, 'blip'), data: blip });
+  if (s.recipe && recipes.length > 1) {
+    files.push({ name: exportFileName(r.name, 'blip'), data: new TextEncoder().encode(serializeBlip(r)) });
   }
+  return files;
+}
+
+/** Ein Sound → eine Audiodatei; mit Varianten → eine ZIP-Datei mit allen. */
+export async function exportSound(r: Recipe, s: ExportSettings, onProgress?: ExportProgress): Promise<ExportFile> {
+  const files = await exportFiles(r, s, onProgress);
+  if (files.length === 1) return { ...files[0], type: FORMAT_MIME[s.format] };
   return { name: exportFileName(r.name, 'zip'), data: zipFiles(files, new Date()), type: 'application/zip' };
 }

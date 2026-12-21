@@ -1,7 +1,7 @@
 {
   "name": "blipworks-desktop",
   "productName": "Blipworks",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "Blipworks desktop app – sound effects for games",
   "author": "ThePanchuk",
@@ -21,11 +21,17 @@
     },
     "files": [
       "main.cjs",
+      "preload.cjs",
+      "lib/**/*",
       "app/**/*",
       "package.json"
     ],
     "asar": true,
     "win": {
+      "extraFiles": [
+        { "from": "../LICENSE", "to": "LICENSE.txt" },
+        { "from": "THIRD-PARTY.txt", "to": "THIRD-PARTY.txt" }
+      ],
       "target": [{ "target": "nsis", "arch": ["x64"] }],
       "icon": "build/icon.png"
     },
@@ -39,6 +45,10 @@
       "artifactName": "Blipworks-Setup-${version}.exe"
     },
     "mac": {
+      "extraResources": [
+        { "from": "../LICENSE", "to": "LICENSE.txt" },
+        { "from": "THIRD-PARTY.txt", "to": "THIRD-PARTY.txt" }
+      ],
       "target": [{ "target": "dmg", "arch": ["universal"] }],
       "category": "public.app-category.music",
       "icon": "build/icon.png",

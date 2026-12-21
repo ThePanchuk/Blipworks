@@ -26,13 +26,13 @@ import {
 import type { ParamDef } from '../app/params';
 import { MAX_PROJECT_NAME, type Library, type Project, type SavedSound } from '../app/library';
 import { importAudioFile, isAudioFile, loadSamples, pickAudioFile } from '../app/samplebank';
-import { exportSound } from '../app/encoders';
+import { desktop, errorText, saveOut, type OutFile, type WindowState } from '../app/desktop';
+import { exportFiles, exportSound } from '../app/encoders';
 import {
-  downloadBytes,
-  downloadRecipe,
   loadExportSettings,
   loadShelfView,
   pickRecipeFile,
+  recipeFile,
   renderCached,
   saveExportSettings,
   saveShelfView,
@@ -90,6 +90,7 @@ type Ask =
   | { kind: 'renameProject'; project: Project }
   | { kind: 'removeProject'; project: Project }
   | { kind: 'removeSound'; sound: SavedSound }
+  | { kind: 'overwrite'; project: string; sound: string; files: OutFile[]; conflicts: string[] }
   | null;
 
 /** Ziel einer Taste ist ein Eingabefeld, in dem Buchstaben getippt werden. */
@@ -114,7 +115,8 @@ export function App({ store, library }: { store: SoundStore; library: Library })
   const [showTasks, setShowTasks] = useState(true);
   const [showStatus, setShowStatus] = useState(true);
   const [panels, setPanels] = useState({ tasks: true, mine: true, library: true, world: true, details: true });
-  const [maximized, setMaximized] = useState(false);
+  const [win, setWin] = useState<WindowState>({ maximized: false, focused: true });
+  const [folders, setFolders] = useState<Record<string, string>>({});
   const [hint, setHint] = useState('');
   const [dialog, setDialog] = useState<DialogId>(null);
   const [ask, setAsk] = useState<Ask>(null);
@@ -133,6 +135,18 @@ export function App({ store, library }: { store: SoundStore; library: Library })
     clearTimeout(balloonTimer.current);
     balloonTimer.current = window.setTimeout(() => setBalloon(null), 5000);
   }, []);
+
+  // Desktop-App: Fensterzustand und Exportordner kommen aus der Hülle
+  useEffect(() => {
+    if (!desktop) return;
+    void desktop.folders().then(setFolders);
+    return desktop.onWindowState(setWin);
+  }, []);
+
+  // steht im Browser-Tab bzw. in der Taskleiste
+  useEffect(() => {
+    document.title = `${r.name} - Blipworks`;
+  }, [r.name]);
 
   const doPlay = useCallback(() => {
     const res = renderCached(store.getState().recipe);
@@ -166,25 +180,65 @@ export function App({ store, library }: { store: SoundStore; library: Library })
   const undo = useCallback(() => run(() => store.undo()), [run, store]);
   const redo = useCallback(() => run(() => store.redo()), [run, store]);
 
-  const doExport = useCallback(async () => {
-    if (exportBusy !== null) return;
-    const recipe = store.getState().recipe;
-    setExportBusy('Exporting...');
-    try {
-      const file = await exportSound(recipe, exportSettings, (done, total) => {
-        const text = total > 1 ? `Exporting ${Math.min(done + 1, total)} of ${total}...` : 'Exporting...';
-        setExportBusy(total > 1 ? `${Math.min(done + 1, total)} / ${total}` : 'Exporting...');
-        setHint(text);
-      });
-      downloadBytes(file.data, file.name, file.type);
-      say(`“${file.name}” was saved to your downloads.`, 'Export finished');
-    } catch (e) {
-      say(e instanceof Error ? e.message : String(e), 'Export failed');
-    } finally {
-      setExportBusy(null);
-      setHint('');
-    }
-  }, [exportBusy, exportSettings, store, say]);
+  /** Dateien in den Exportordner des Projekts schreiben; belegte Namen erst nach Rückfrage. */
+  const writeOut = useCallback(
+    async (project: string, sound: string, files: OutFile[], replace: boolean) => {
+      const res = await desktop!.writeToFolder(project, sound, files, replace);
+      if (res.conflicts) setAsk({ kind: 'overwrite', project, sound, files, conflicts: res.conflicts });
+      else if (res.missing) say(`The folder ${res.missing} can't be found. Click the project in My sounds to choose another one.`, 'Export failed');
+      else say(files.length === 1 ? `“${files[0].name}” is now in ${res.dir}` : `${files.length} files are now in ${res.dir}`, 'Export finished');
+    },
+    [say],
+  );
+
+  /** `elsewhere`: auch bei einem Projekt mit Exportordner nach dem Speicherort fragen. */
+  const doExport = useCallback(
+    async (elsewhere = false) => {
+      if (exportBusy !== null) return;
+      const recipe = store.getState().recipe;
+      const sound = library.get(store.saved);
+      const direct = !elsewhere && desktop && sound?.project && folders[sound.project] ? { project: sound.project, sound: sound.id } : null;
+      const progress = (done: number, total: number) => {
+        const n = Math.min(done + 1, total);
+        setExportBusy(total > 1 ? `${n} / ${total}` : 'Exporting...');
+        setHint(total > 1 ? `Exporting ${n} of ${total}...` : 'Exporting...');
+      };
+      setExportBusy('Exporting...');
+      try {
+        if (direct) {
+          await writeOut(direct.project, direct.sound, await exportFiles(recipe, exportSettings, progress), false);
+        } else {
+          const file = await exportSound(recipe, exportSettings, progress);
+          const message = await saveOut(file.data, file.name, file.type);
+          if (message) say(message, 'Export finished');
+        }
+      } catch (e) {
+        say(errorText(e), 'Export failed');
+      } finally {
+        setExportBusy(null);
+        setHint('');
+      }
+    },
+    [exportBusy, exportSettings, store, library, folders, say, writeOut],
+  );
+
+  const chooseFolder = useCallback(
+    async (p: Project) => {
+      try {
+        const dir = await desktop?.chooseFolder(p.id, p.name);
+        if (!dir) return;
+        setFolders((f) => ({ ...f, [p.id]: dir }));
+        say(`Exports of “${p.name}” now go straight to ${dir}`, 'Export folder');
+      } catch (e) {
+        say(errorText(e), 'Could not use the folder');
+      }
+    },
+    [say],
+  );
+  const forgetFolder = useCallback((project: string) => {
+    void desktop?.forgetFolder(project);
+    setFolders(({ [project]: _gone, ...rest }) => rest);
+  }, []);
 
   const changeShelf = useCallback((patch: Partial<ShelfView>) => {
     setShelf((v) => {
@@ -225,9 +279,14 @@ export function App({ store, library }: { store: SoundStore; library: Library })
     [store, library, run, changeShelf],
   );
 
-  const save = useCallback(() => {
-    downloadRecipe(store.getState().recipe);
-    say(`“${store.getState().recipe.name}.blip” was saved to your downloads.`);
+  const save = useCallback(async () => {
+    const { name, text } = recipeFile(store.getState().recipe);
+    try {
+      const message = await saveOut(text, name, 'application/json');
+      if (message) say(message, 'Recipe saved');
+    } catch (e) {
+      say(errorText(e), 'Could not save the recipe');
+    }
   }, [store, say]);
 
   const open = useCallback(async () => {
@@ -248,7 +307,7 @@ export function App({ store, library }: { store: SoundStore; library: Library })
     }, 0);
   }, []);
 
-  const desktopOnly = useCallback(() => say('The window buttons work in the Blipworks desktop app.'), [say]);
+  const desktopOnly = useCallback(() => say('This button works in the Blipworks desktop app.'), [say]);
 
   const sliders: SliderHandlers = useMemo(
     () => ({
@@ -324,6 +383,10 @@ export function App({ store, library }: { store: SoundStore; library: Library })
     [run, store, pickSample],
   );
 
+  const savedSound = library.get(store.saved);
+  const savedProject = lib.projects.find((p) => p.id === savedSound?.project);
+  const exportFolder = (savedProject && folders[savedProject.id]) ?? null;
+
   const exportActions: ExportActions = useMemo(
     () => ({
       change: (patch) =>
@@ -340,10 +403,11 @@ export function App({ store, library }: { store: SoundStore; library: Library })
         const res = i === 0 ? renderCached(v) : render(v);
         playSamples(res.samples, res.sampleRate, false);
       },
-      save,
+      save: () => void save(),
       open: () => void open(),
+      chooseFolder: desktop && savedProject ? () => void chooseFolder(savedProject) : null,
     }),
-    [doExport, exportSettings, store, save, open],
+    [doExport, exportSettings, store, save, open, chooseFolder, savedProject],
   );
 
   const shelfActions: MySoundsActions = useMemo(
@@ -365,11 +429,15 @@ export function App({ store, library }: { store: SoundStore; library: Library })
       newProject: () => setAsk({ kind: 'newProject' }),
       renameProject: (project) => setAsk({ kind: 'renameProject', project }),
       removeProject: (project) => setAsk({ kind: 'removeProject', project }),
+      chooseFolder: (project) => void chooseFolder(project),
+      openFolder: (project) =>
+        void desktop?.openFolder(project.id).then((ok) => {
+          if (!ok) say(`The folder ${folders[project.id]} can't be opened. Choose another one.`, 'Export folder');
+        }),
+      forgetFolder: (project) => forgetFolder(project.id),
     }),
-    [store, library, keep, rename, openSound, changeShelf],
+    [store, library, keep, rename, openSound, changeShelf, chooseFolder, forgetFolder, folders, say],
   );
-  const savedSound = library.get(store.saved);
-  const savedProject = lib.projects.find((p) => p.id === savedSound?.project);
 
   // Tastenkürzel
   useEffect(() => {
@@ -385,7 +453,7 @@ export function App({ store, library }: { store: SoundStore; library: Library })
           y: redo,
           n: newSound,
           o: () => void open(),
-          s: e.shiftKey ? save : keep,
+          s: e.shiftKey ? () => void save() : keep,
           e: () => void doExport(),
         };
         if (map[lower]) {
@@ -433,12 +501,15 @@ export function App({ store, library }: { store: SoundStore; library: Library })
         { label: '&Save in My sounds', shortcut: 'Ctrl+S', hint: 'Keep this sound in the list on the left. Later changes are saved automatically.', onSelect: keep },
         { separator: true },
         { label: '&Open recipe file...', shortcut: 'Ctrl+O', hint: 'Open a .blip recipe file.', onSelect: () => void open() },
-        { label: 'Save as &recipe file...', shortcut: 'Ctrl+Shift+S', hint: 'Save this sound as a .blip file, for example to share it.', onSelect: save },
+        { label: 'Save as &recipe file...', shortcut: 'Ctrl+Shift+S', hint: 'Save this sound as a .blip file, for example to share it.', onSelect: () => void save() },
         { separator: true },
         { label: '&Export audio', shortcut: 'Ctrl+E', disabled: exportBusy !== null, hint: 'Save the sound as WAV, OGG or MP3 with the settings of the Export tab.', onSelect: () => void doExport() },
+        ...(exportFolder
+          ? [{ label: 'Export to another &place...', disabled: exportBusy !== null, hint: `Without this, exports of this project go to ${exportFolder}`, onSelect: () => void doExport(true) }]
+          : []),
         { label: 'Export se&ttings...', hint: 'Choose format, level and variations.', onSelect: () => store.setTab('export') },
         { separator: true },
-        { label: 'E&xit', disabled: true, hint: 'Closes the desktop app.', onSelect: () => {} },
+        { label: 'E&xit', disabled: !desktop, hint: 'Close Blipworks.', onSelect: () => desktop?.close() },
       ],
     },
     {
@@ -522,7 +593,7 @@ export function App({ store, library }: { store: SoundStore; library: Library })
   const toolHint = (text: string) => ({ onPointerEnter: () => setHint(text), onPointerLeave: () => setHint(''), onFocus: () => setHint(text), onBlur: () => setHint('') });
 
   return (
-    <div className={`xp-desktop${maximized ? ' is-max' : ''}`}>
+    <div className={`xp-desktop${desktop ? ' is-app' : ''}${win.maximized ? ' is-max' : ''}`}>
       <div
         className="xp-window"
         aria-label="Blipworks"
@@ -541,11 +612,12 @@ export function App({ store, library }: { store: SoundStore; library: Library })
         )}
         <TitleBar
           title={`${r.name} - Blipworks`}
-          onMinimize={desktopOnly}
-          onMaximize={() => setMaximized((v) => !v)}
-          onClose={desktopOnly}
-          maximized={maximized}
-          inactive={dialog !== null || ask !== null}
+          // nie das Klick-Ereignis selbst übergeben – die Brücke zur Hülle kann es nicht kopieren
+          onMinimize={desktop ? () => desktop?.minimize() : desktopOnly}
+          onMaximize={desktop ? () => desktop?.toggleMaximize() : () => setWin((w) => ({ ...w, maximized: !w.maximized }))}
+          onClose={desktop ? () => desktop?.close() : desktopOnly}
+          maximized={win.maximized}
+          inactive={!win.focused || dialog !== null || ask !== null}
         />
         <MenuBar menus={menus} onHint={setHint} />
         <div className="xp-toolbar" role="toolbar" aria-label="Main toolbar">
@@ -600,6 +672,7 @@ export function App({ store, library }: { store: SoundStore; library: Library })
                   onClosed={(closed) => changeShelf({ closed })}
                   onListKey={onListKey}
                   actions={shelfActions}
+                  exportFolders={desktop ? folders : null}
                 />
               </TaskPanel>
               <TaskPanel title="Game sounds" open={panels.library} onToggle={() => setPanels((p) => ({ ...p, library: !p.library }))}>
@@ -686,7 +759,7 @@ export function App({ store, library }: { store: SoundStore; library: Library })
                 {state.tab === 'layers' && <LayersTab recipe={r} selected={store.selectedLayer} h={sliders} edit={editNow} actions={layerActions} />}
                 {state.tab === 'effects' && <EffectsTab recipe={r} h={sliders} edit={editNow} onLimits={setLimits} />}
                 {state.tab === 'export' && (
-                  <ExportTab recipe={r} duration={result.duration} settings={exportSettings} busy={exportBusy} actions={exportActions} />
+                  <ExportTab recipe={r} duration={result.duration} settings={exportSettings} busy={exportBusy} actions={exportActions} folder={exportFolder} />
                 )}
               </section>
             </div>
@@ -756,11 +829,28 @@ export function App({ store, library }: { store: SoundStore; library: Library })
           onClose={closeAsk}
           onYes={() => {
             library.removeProject(ask.project.id);
+            forgetFolder(ask.project.id);
             setAsk(null);
           }}
         >
           <p>Delete the project “{ask.project.name}”?</p>
           <p>Its sounds are kept. You find them below the projects in My sounds.</p>
+        </ConfirmDialog>
+      )}
+      {ask?.kind === 'overwrite' && (
+        <ConfirmDialog
+          title="Replace files"
+          onClose={closeAsk}
+          onYes={() => {
+            setAsk(null);
+            writeOut(ask.project, ask.sound, ask.files, true).catch((e: unknown) => say(errorText(e), 'Export failed'));
+          }}
+        >
+          <p>
+            {ask.conflicts.length === 1 ? `“${ask.conflicts[0]}” is` : `${ask.conflicts.length} files, such as “${ask.conflicts[0]}”, are`} already in{' '}
+            {folders[ask.project]} and {ask.conflicts.length === 1 ? 'was' : 'were'} not made from this sound.
+          </p>
+          <p>Replace {ask.conflicts.length === 1 ? 'it' : 'them'}?</p>
         </ConfirmDialog>
       )}
       {ask?.kind === 'removeSound' && (

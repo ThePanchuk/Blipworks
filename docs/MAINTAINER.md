@@ -89,5 +89,7 @@ erster Devlog in `itch/DEVLOG.md`, Bilder in `itch/images/` und `itch/screenshot
 - Secret `BUTLER_API_KEY` (itch.io → Settings → API keys) muss im Repo gesetzt sein.
 - Release: `version` in `package.json` erhöhen, pushen, dann `git tag vX.Y.Z && git push origin vX.Y.Z`
   (erstes Release: v0.7.0). Tags nur auf Wunsch des Nutzers pushen.
+- **Mitpflegen, aber nur bei größeren Updates** (Betreiber, 2026-12-21): Bei großen Änderungen immer fragen, ob auch
+  auf itch.io veröffentlicht werden soll; kleine Änderungen nicht.
 - Jedes itch.io-Release bekommt einen englischen Devlog (Stil wie `itch/DEVLOG.md`), gepostet erst nach Freigabe des
   Textes durch den Nutzer. itch.io hat dafür keine API: im Browser über die Projektseite → Devlog.

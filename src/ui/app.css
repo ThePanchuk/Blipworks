@@ -570,3 +570,8 @@
   min-width: 260px;
   margin-bottom: 8px;
 }
+
+/* Pfad des Exportordners darf umbrechen, sonst schiebt er den Export-Knopf weg */
+.bw-export-path {
+  overflow-wrap: anywhere;
+}

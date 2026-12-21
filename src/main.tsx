@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { desktop } from './app/desktop';
 import { browserDisk, connectAutosave, Library } from './app/library';
 import { cleanSamples, importAudioFile, loadSamples } from './app/samplebank';
 import { loadSession, renderCached, saveSession } from './app/session';
@@ -23,13 +24,18 @@ store.subscribe(() => {
   saveTimer = window.setTimeout(saveNow, 300);
 });
 // Fenster wird geschlossen oder verdeckt: nichts Ausstehendes verlieren
-const flushAll = () => {
+const flushAll = async () => {
   saveNow();
-  void library.flush();
+  await library.flush();
 };
-window.addEventListener('pagehide', flushAll);
+window.addEventListener('pagehide', () => void flushAll());
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') flushAll();
+  if (document.visibilityState === 'hidden') void flushAll();
+});
+// Desktop-App: Das Fenster wartet mit dem Schließen, bis alles geschrieben ist
+desktop?.onClosing(async () => {
+  (document.activeElement as HTMLElement | null)?.blur?.(); // getippten Namen übernehmen
+  await flushAll();
 });
 
 void (async () => {

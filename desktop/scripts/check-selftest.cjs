@@ -27,6 +27,19 @@ if (r.failure) problems.push(`Abbruch: ${r.failure}`);
 if (r.errors && r.errors.length) problems.push(`${r.errors.length} Konsolenfehler`);
 if (sounds.length === 0) problems.push('keine Sounds gerendert');
 if (sounds.some((s) => !(s.duration > 0) || !(s.peak > 0.01))) problems.push('ein Sound ist leer oder stumm');
+const d = r.desktop || {};
+const checks = {
+  'Speichern über den Dialog-Weg': typeof d.saved === 'string' && fs.existsSync(d.saved),
+  'Projektordner wählen und schreiben': Boolean(d.folder && d.first && d.first.dir === d.folder),
+  'eigene Datei erneuern': Boolean(d.again && d.again.dir),
+  'Schutz fremder Dateien': Boolean(d.other && d.other.conflicts && d.other.conflicts.length === 1),
+  'keine Pfade im Dateinamen': d.escape === 'refused',
+  'My sounds speichert': d.library === true,
+};
+for (const [name, ok] of Object.entries(checks)) {
+  console.log(`${ok ? 'ok    ' : 'FEHLER'} ${name}`);
+  if (!ok) problems.push(name);
+}
 if (problems.length) {
   console.error('FEHLER: ' + problems.join('; '));
   process.exit(1);

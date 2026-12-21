@@ -19,7 +19,7 @@ Further reading (written in German): `docs/PLAN.md` (plan in 10 stages, dependen
 
 1. Check Node: `node --version` must be **≥ 20.19** (Vite 8). `.node-version` names the version used here.
 2. Install: `npm install` (if npm complains about peer dependencies: `npm install --legacy-peer-deps`).
-3. Verify: `npm test` (Vitest, ~200 tests) and `npm run build` (type check + build) should both pass.
+3. Verify: `npm test` (Vitest, ~220 tests) and `npm run build` (type check + build) should both pass.
 4. Run: `npm run dev` → http://localhost:3100. In Claude Code you can add a `.claude/launch.json` entry
    (`npm`, `["run", "dev"]`, port 3100) to preview it in the built-in browser.
 5. Ask the user what they want to do – make sounds for their game, add a sound category, tweak the engine,
@@ -71,7 +71,11 @@ Pick a category on the left (Coin, Jump, Laser, Explosion … Footsteps, Rain, E
   `Select` or `xp-tasklink`/`xp-listitem` – never an unstyled `<button>`.** Icons live in `src/ui/xp/icons.tsx`
   (rules in `docs/design/README.md`). Tooltips via `data-tip` (yellow XP tooltips), never `title`.
 - `src/ui/App.tsx` + `panels.tsx` + `MySounds.tsx` – main window, tab contents, saved sounds.
-- `desktop/` – Electron shell around the unchanged web app (see below).
+- `src/app/desktop.ts` – the only door to the desktop shell: `desktop` is `null` in the browser. Save files with
+  `saveOut()` (native dialog on the desktop, download in the browser). Never pass DOM/React events over the bridge.
+- `desktop/` – Electron shell around the web app: `main.cjs` (frameless window, native dialogs, saves before
+  closing), `preload.cjs` (bridge `window.blipworksDesktop`), `lib/files.cjs` (export folder per project, tested in
+  `tests/desktop-files.test.ts`).
 
 ## Desktop app (Electron)
 
@@ -87,10 +91,12 @@ CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win nsis --x64 --publis
 ```
 
 The page loads from `app://blipworks/index.html` (`protocol.handle` in `desktop/main.cjs`); exports open the
-native save dialog. Mac builds need a Mac (`--mac dmg --universal`); `.github/workflows/desktop.yml` shows the
-full recipe. Version of the installer: `version` in `desktop/package.json` (keep it equal to `package.json`).
+native save dialog, or go straight into the export folder of the project (*My sounds* → click a project → *Choose an
+export folder*); files not made from the same sound are only replaced after a question. Test with a separate profile:
+`npx electron . "--user-data-dir=<folder>"` (the self test uses a temporary one by itself).
+Mac builds need a Mac (`--mac dmg --universal`); `.github/workflows/desktop.yml` shows the full recipe. Version of the installer: `version` in `desktop/package.json` (keep it equal to `package.json`).
 Ready-made installers: https://thepanchuk.com (Blipworks → Download).
-Still planned (stage 9): frameless XP window, own file dialogs, project folder on disk.
+Licence notes for the installer: `desktop/THIRD-PARTY.txt` – update it when a runtime dependency changes.
 
 ## Conventions
 

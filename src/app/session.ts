@@ -77,9 +77,9 @@ export function downloadBytes(data: string | Uint8Array, fileName: string, type:
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function downloadRecipe(r: Recipe): void {
-  // Aufnahmen werden eingebettet, damit die Datei auch woanders vollständig ist
-  downloadBytes(serializeBlip(r), `${safeFileName(r.name)}.blip`, 'application/json');
+/** Rezept als Datei; Aufnahmen werden eingebettet, damit sie auch woanders vollständig ist. */
+export function recipeFile(r: Recipe): { name: string; text: string } {
+  return { name: `${safeFileName(r.name)}.blip`, text: serializeBlip(r) };
 }
 
 /** Öffnet den Datei-Dialog; liefert das Rezept oder wirft eine verständliche Meldung. */

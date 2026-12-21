@@ -5,7 +5,7 @@
 import { useMemo, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { groupSounds, type Library, type Project, type SavedSound } from '../app/library';
 import { Select } from './xp/controls';
-import { CategoryIcon, CopyIcon, DeleteIcon, FolderIcon, RenameIcon, SaveIcon, WarningIcon } from './xp/icons';
+import { CategoryIcon, CopyIcon, DeleteIcon, ExportIcon, FolderIcon, RenameIcon, SaveIcon, WarningIcon } from './xp/icons';
 
 export interface MySoundsActions {
   open: (s: SavedSound) => void;
@@ -17,6 +17,10 @@ export interface MySoundsActions {
   newProject: () => void;
   renameProject: (p: Project) => void;
   removeProject: (p: Project) => void;
+  /** Nur Desktop-App: Exportordner des Projekts. */
+  chooseFolder: (p: Project) => void;
+  openFolder: (p: Project) => void;
+  forgetFolder: (p: Project) => void;
 }
 
 const NONE = '';
@@ -30,6 +34,7 @@ export function MySounds({
   onClosed,
   onListKey,
   actions,
+  exportFolders,
 }: {
   library: Library;
   /** Eintrag des geöffneten Sounds oder null. */
@@ -41,6 +46,8 @@ export function MySounds({
   onClosed: (closed: string[]) => void;
   onListKey: (e: KeyboardEvent<HTMLDivElement>) => void;
   actions: MySoundsActions;
+  /** Projekt-Kennung → Exportordner; null im Browser, dort gibt es keine. */
+  exportFolders: Record<string, string> | null;
 }) {
   const lib = useSyncExternalStore(library.subscribe, library.getState);
   const [query, setQuery] = useState('');
@@ -50,6 +57,7 @@ export function MySounds({
   const sound = library.get(current);
   const folder = lib.projects.find((p) => p.id === folderId);
   const targetProject = lib.projects.find((p) => p.id === target);
+  const exportFolder = folder && exportFolders?.[folder.id];
   const searching = query.trim() !== '';
   const empty = lib.sounds.length === 0 && lib.projects.length === 0;
 
@@ -163,6 +171,33 @@ export function MySounds({
             <button type="button" className="xp-tasklink" onClick={() => actions.remove(sound)}>
               <DeleteIcon /> Delete this sound
             </button>
+          </>
+        )}
+        {folder && exportFolders && (
+          <>
+            {exportFolder && (
+              <>
+                <span className="bw-note bw-ellipsis" data-tip={exportFolder}>
+                  Exports go to {exportFolder}
+                </span>
+                <button type="button" className="xp-tasklink" onClick={() => actions.openFolder(folder)}>
+                  <FolderIcon open /> Open the export folder
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="xp-tasklink"
+              onClick={() => actions.chooseFolder(folder)}
+              data-tip="For example the sound folder of your game. Exports of this project are saved there directly."
+            >
+              <ExportIcon size={16} /> {exportFolder ? 'Change the export folder' : 'Choose an export folder'}
+            </button>
+            {exportFolder && (
+              <button type="button" className="xp-tasklink" onClick={() => actions.forgetFolder(folder)} data-tip="Ask for a place at every export again. No files are deleted.">
+                <DeleteIcon /> Stop using this folder
+              </button>
+            )}
           </>
         )}
         {folder && (
