@@ -814,6 +814,60 @@ export function CopyIcon({ size = 16 }: P): ReactElement {
   );
 }
 
+/** Gelber Ordner: zu, offen oder mit Stern für „neu“. */
+export function FolderIcon({ size = 16, open = false, add = false }: P & { open?: boolean; add?: boolean }): ReactElement {
+  return (
+    <Icon size={size}>
+      {(u) => (
+        <>
+          <defs>
+            <Lin id={`${u}b`} stops={[[0, '#F9DC82'], [1, '#E0A93A']]} />
+            <Lin id={`${u}f`} stops={[[0, '#FFF6CF'], [0.5, '#FBD873'], [1, '#EDB441']]} />
+          </defs>
+          <path d="M2 5.5a1 1 0 0 1 1-1h6l2 2.5h9a1 1 0 0 1 1 1V20H2z" fill={`url(#${u}b)`} stroke="#A9741C" strokeLinejoin="round" />
+          {open ? (
+            <path d="M2 20l3.4-9.5H23.2L20 20z" fill={`url(#${u}f)`} stroke="#A9741C" strokeLinejoin="round" />
+          ) : (
+            <path d="M2 9.5h19V20H2z" fill={`url(#${u}f)`} stroke="#A9741C" strokeLinejoin="round" />
+          )}
+          {add && (
+            <>
+              <defs>
+                <Rad id={`${u}s`} stops={[[0, '#FFFFFF'], [0.45, '#FFF07A'], [1, '#F2B400']]} cx={0.5} cy={0.5} r={0.6} />
+              </defs>
+              <path
+                d="M17.5 1l1.4 3.4 3.5-1-2 3 3 1.8-3.5.5.4 3.6-2.8-2.3-2.7 2.3.4-3.6-3.6-.5 3.1-1.8-2-3 3.5 1z"
+                fill={`url(#${u}s)`}
+                stroke="#C58A00"
+                strokeWidth="0.8"
+                strokeLinejoin="round"
+              />
+            </>
+          )}
+        </>
+      )}
+    </Icon>
+  );
+}
+
+/** Umbenennen: Eingabefeld mit Textmarke. */
+export function RenameIcon({ size = 16 }: P): ReactElement {
+  return (
+    <Icon size={size}>
+      {(u) => (
+        <>
+          <defs>
+            <Lin id={`${u}r`} stops={[[0, '#FFFFFF'], [1, '#DCE6F8']]} />
+          </defs>
+          <rect x="1.5" y="6.5" width="21" height="11" fill={`url(#${u}r)`} stroke="#4A6EA9" />
+          <rect x="4" y="9.5" width="8" height="5" fill="#316AC5" />
+          <path d="M13 3.5c1.6 0 2.5.6 2.5 1.8v13.4c0 1.2-.9 1.8-2.5 1.8M18 3.5c-1.6 0-2.5.6-2.5 1.8M18 20.5c-1.6 0-2.5-.6-2.5-1.8" fill="none" stroke="#1B1B1B" strokeWidth="1.5" strokeLinecap="round" />
+        </>
+      )}
+    </Icon>
+  );
+}
+
 /** Pfeil nach oben/unten zum Verschieben. */
 export function MoveIcon({ size = 16, down = false }: P & { down?: boolean }): ReactElement {
   return (

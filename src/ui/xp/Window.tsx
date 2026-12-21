@@ -1,6 +1,7 @@
 /** Titelleiste und Dialogfenster im XP-Stil. */
-import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { AppIcon, CloseX } from './icons';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Button } from './controls';
+import { AppIcon, CloseX, WarningIcon } from './icons';
 
 export function TitleBar({
   title,
@@ -105,5 +106,98 @@ export function Dialog({
         <div className="xp-dialog-buttons">{buttons}</div>
       </div>
     </div>
+  );
+}
+
+/** Nachfrage „Yes / No“. */
+export function ConfirmDialog({ title, children, onYes, onClose }: { title: string; children: ReactNode; onYes: () => void; onClose: () => void }) {
+  return (
+    <Dialog
+      title={title}
+      onClose={onClose}
+      buttons={
+        <>
+          <Button isDefault onClick={onYes}>
+            Yes
+          </Button>
+          <Button onClick={onClose}>No</Button>
+        </>
+      }
+    >
+      <div className="bw-info">
+        <WarningIcon size={32} />
+        <div>{children}</div>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Fragt einen kurzen Text ab. `check` liefert eine Fehlermeldung oder ''. */
+export function PromptDialog({
+  title,
+  label,
+  initial = '',
+  maxLength,
+  check,
+  onSubmit,
+  onClose,
+}: {
+  title: string;
+  label: string;
+  initial?: string;
+  maxLength: number;
+  check: (text: string) => string;
+  onSubmit: (text: string) => void;
+  onClose: () => void;
+}) {
+  const [text, setText] = useState(initial);
+  const [error, setError] = useState('');
+  const errorId = useId();
+  const submit = () => {
+    const e = check(text);
+    if (e) setError(e);
+    else onSubmit(text);
+  };
+  return (
+    <Dialog
+      title={title}
+      onClose={onClose}
+      buttons={
+        <>
+          <Button isDefault onClick={submit}>
+            OK
+          </Button>
+          <Button onClick={onClose}>Cancel</Button>
+        </>
+      }
+    >
+      <label className="xp-prompt">
+        {label}
+        <input
+          className="xp-input"
+          value={text}
+          maxLength={maxLength}
+          aria-invalid={error !== ''}
+          aria-describedby={error ? errorId : undefined}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError('');
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              submit();
+            }
+          }}
+        />
+      </label>
+      {error && (
+        <div className="bw-info is-error" role="alert" id={errorId}>
+          <WarningIcon size={20} />
+          <span>{error}</span>
+        </div>
+      )}
+    </Dialog>
   );
 }

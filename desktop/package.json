@@ -1,7 +1,7 @@
 {
   "name": "blipworks-desktop",
   "productName": "Blipworks",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Blipworks desktop app – sound effects for games",
   "author": "ThePanchuk",

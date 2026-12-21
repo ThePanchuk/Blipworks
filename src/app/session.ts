@@ -38,16 +38,19 @@ const SESSION_KEY = 'blipworks.session.v1';
 export interface Session {
   recipe: Recipe;
   counter: number;
+  /** Zugehöriger Eintrag in „My sounds“ (seit Etappe 8). */
+  saved?: string | null;
 }
 
 export function loadSession(): Session | null {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
-    const data = JSON.parse(raw) as { recipe?: unknown; counter?: unknown };
+    const data = JSON.parse(raw) as { recipe?: unknown; counter?: unknown; saved?: unknown };
     return {
       recipe: normalizeRecipe(data.recipe),
       counter: typeof data.counter === 'number' && data.counter > 0 ? Math.floor(data.counter) : 1,
+      saved: typeof data.saved === 'string' ? data.saved : null,
     };
   } catch {
     return null;
@@ -114,6 +117,34 @@ export function loadExportSettings(): ExportSettings {
 export function saveExportSettings(s: ExportSettings): void {
   try {
     localStorage.setItem(EXPORT_KEY, JSON.stringify(s));
+  } catch {
+    // nicht schlimm
+  }
+}
+
+const SHELF_KEY = 'blipworks.shelf.v1';
+
+/** Ansicht von „My sounds“: Zielprojekt für neue Sounds und zugeklappte Projekte. */
+export interface ShelfView {
+  target: string | null;
+  closed: string[];
+}
+
+export function loadShelfView(): ShelfView {
+  try {
+    const o = JSON.parse(localStorage.getItem(SHELF_KEY) ?? 'null') as { target?: unknown; closed?: unknown } | null;
+    return {
+      target: typeof o?.target === 'string' ? o.target : null,
+      closed: Array.isArray(o?.closed) ? o.closed.filter((x): x is string => typeof x === 'string') : [],
+    };
+  } catch {
+    return { target: null, closed: [] };
+  }
+}
+
+export function saveShelfView(v: ShelfView): void {
+  try {
+    localStorage.setItem(SHELF_KEY, JSON.stringify(v));
   } catch {
     // nicht schlimm
   }

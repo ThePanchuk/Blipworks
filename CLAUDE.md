@@ -41,7 +41,7 @@ If `npm run …` picks up an old system Node, call the tools directly with a cur
 `node node_modules/vitest/vitest.mjs run`, `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json`,
 `node node_modules/vite/bin/vite.js build`.
 
-Test hook: open the app with `?test` to get `window.__bw = { store, renderCached, importAudioFile, categories }`
+Test hook: open the app with `?test` to get `window.__bw = { store, library, renderCached, importAudioFile, categories }`
 (e.g. `__bw.store.pickCategory('laser'); __bw.store.generate()`). `?icons` shows all icons on one page.
 In browser tests, intercept downloads (patch `HTMLAnchorElement.prototype.click`) instead of saving files.
 
@@ -50,7 +50,8 @@ In browser tests, intercept downloads (patch `HTMLAnchorElement.prototype.click`
 Pick a category on the left (Coin, Jump, Laser, Explosion … Footsteps, Rain, Engine), choose *Retro 8-bit* or
 *Realistic*, press **Generate** until you like it, **Mutate** for small changes, fine-tune in the tabs
 *Basics / Layers / Effects*, then **Export** (WAV 16/24-bit, OGG, MP3, optionally several variations as a ZIP).
-*Save recipe* writes a `.blip` file that can be opened and changed later (own recordings are embedded).
+*Save* (Ctrl+S) keeps the sound in *My sounds* (projects, search, autosave); *Save as recipe file* writes a
+`.blip` file to share (own recordings are embedded).
 
 ## Architecture
 
@@ -61,14 +62,15 @@ Pick a category on the left (Coin, Jump, Laser, Explosion … Footsteps, Rain, E
   store, preparation, WAV/base64), `sampler.ts` (sample layer), `blip.ts` (`.blip` files with embedded
   recordings), `export.ts` (export settings, level, WAV 16/24, variations, ZIP), `dsp.ts` (oscillators,
   filters, noise, reverb), `render.ts` (recipe → samples, loops, movement), `analysis.ts` (level, waveform).
-- `src/app/` – `store.ts` (state, undo/redo), `params.ts` (sliders ↔ recipe), `session.ts` (render cache,
+- `src/app/` – `store.ts` (state, undo/redo, link to the saved sound), `library.ts` (My sounds: saved sounds,
+  projects, search, autosave), `db.ts` (IndexedDB), `params.ts` (sliders ↔ recipe), `session.ts` (render cache,
   remembered session, save/open `.blip`, export settings), `samplebank.ts` (read audio files, recordings in
   IndexedDB), `encoders.ts` (OGG/MP3 via `wasm-media-encoders`, loaded with `import()` on first use).
 - `src/audio/player.ts` – plays rendered samples.
 - `src/ui/xp/` – XP building blocks. **Every new control uses `Button`, `ToolButton`, `Radio`, `Checkbox`,
   `Select` or `xp-tasklink`/`xp-listitem` – never an unstyled `<button>`.** Icons live in `src/ui/xp/icons.tsx`
   (rules in `docs/design/README.md`). Tooltips via `data-tip` (yellow XP tooltips), never `title`.
-- `src/ui/App.tsx` + `panels.tsx` – main window and tab contents.
+- `src/ui/App.tsx` + `panels.tsx` + `MySounds.tsx` – main window, tab contents, saved sounds.
 - `desktop/` – Electron shell around the unchanged web app (see below).
 
 ## Desktop app (Electron)

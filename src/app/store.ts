@@ -24,12 +24,25 @@ import {
 
 export type TabId = 'basics' | 'layers' | 'effects' | 'export';
 
+/** Ein Schritt im Verlauf. */
+export interface Step {
+  recipe: Recipe;
+  doc: number;
+}
+
 export interface AppState {
   recipe: Recipe;
   /** Laufende Nummer für Namen wie „Coin 07“. */
   counter: number;
-  past: Recipe[];
-  future: Recipe[];
+  past: Step[];
+  future: Step[];
+  /**
+   * Welcher Sound gerade bearbeitet wird: jeder neue oder geöffnete Sound bekommt eine eigene Nummer.
+   * `links` verbindet sie mit Einträgen in „My sounds“ – so weiß auch Rückgängig, wohin ein
+   * alter Stand gehört.
+   */
+  doc: number;
+  links: Readonly<Record<number, string>>;
   tab: TabId;
   /** Gewählte Ebene im Layers-Reiter (Oberflächenzustand, nicht im Rückgängig-Verlauf). */
   layer: string | null;
@@ -48,12 +61,21 @@ export class SoundStore {
   private mergeKey: string | null = null;
 
   constructor(
-    init: { recipe?: Recipe; counter?: number } = {},
+    init: { recipe?: Recipe; counter?: number; saved?: string | null } = {},
     private readonly seeds: () => number = freshSeed,
   ) {
     const counter = init.counter ?? 1;
     const recipe = init.recipe ?? { ...presetRecipe('coin', 'retro'), name: soundName('coin', counter) };
-    this.state = { recipe, counter, past: [], future: [], tab: 'basics', layer: recipe.layers[0]?.id ?? null };
+    this.state = {
+      recipe,
+      counter,
+      past: [],
+      future: [],
+      doc: 1,
+      links: init.saved ? { 1: init.saved } : {},
+      tab: 'basics',
+      layer: recipe.layers[0]?.id ?? null,
+    };
   }
 
   getState = (): AppState => this.state;
@@ -82,13 +104,17 @@ export class SoundStore {
     for (const l of this.listeners) l();
   }
 
+  private step(): Step {
+    return { recipe: this.state.recipe, doc: this.state.doc };
+  }
+
   private commit(next: Recipe, mergeKey: string | null = null, extra: Partial<AppState> = {}): void {
     const merge = mergeKey !== null && mergeKey === this.mergeKey;
     this.mergeKey = mergeKey;
     this.set({
       ...extra,
       recipe: next,
-      past: merge ? this.state.past : [...this.state.past, this.state.recipe].slice(-HISTORY_LIMIT),
+      past: merge ? this.state.past : [...this.state.past, this.step()].slice(-HISTORY_LIMIT),
       future: [],
     });
   }
@@ -96,7 +122,36 @@ export class SoundStore {
   /** Neuer Sound mit nächster laufender Nummer im Namen. */
   private fresh(r: Recipe): void {
     const n = this.state.counter + 1;
-    this.commit({ ...r, name: soundName(r.category, n) }, null, { counter: n });
+    this.commit({ ...r, name: soundName(r.category, n) }, null, { counter: n, doc: this.nextDoc() });
+  }
+
+  private nextDoc(): number {
+    const { doc, past, future } = this.state;
+    return Math.max(doc, ...past.map((s) => s.doc), ...future.map((s) => s.doc), ...Object.keys(this.state.links).map(Number)) + 1;
+  }
+
+  // ------------------------------------------------------------------ Verbindung zu „My sounds“
+
+  /** Kennung des Bibliothekseintrags, zu dem der aktuelle Sound gehört, sonst null. */
+  get saved(): string | null {
+    return this.state.links[this.state.doc] ?? null;
+  }
+
+  /** Der aktuelle Sound wurde unter `id` gespeichert. */
+  link(id: string): void {
+    this.set({ links: { ...this.state.links, [this.state.doc]: id } });
+  }
+
+  /** Eintrag gelöscht: der Sound bleibt offen, gilt aber wieder als nicht gespeichert. */
+  unlink(id: string): void {
+    this.set({ links: Object.fromEntries(Object.entries(this.state.links).filter(([, v]) => v !== id)) });
+  }
+
+  /** Gespeicherten Sound öffnen (rückgängig machbar). */
+  openSaved(recipe: Recipe, id: string): void {
+    if (this.saved === id) return;
+    const doc = this.nextDoc();
+    this.commit(recipe, null, { doc, links: { ...this.state.links, [doc]: id } });
   }
 
   pickCategory(category: CategoryId): void {
@@ -162,23 +217,28 @@ export class SoundStore {
     });
   }
 
-  /** Rezept aus Datei oder JSON-Dialog übernehmen. */
+  /** Rezept aus einer Datei: ein neuer Sound, der nichts Gespeichertes überschreibt. */
   load(recipe: Recipe): void {
+    this.commit(normalizeRecipe(recipe), null, { doc: this.nextDoc() });
+  }
+
+  /** Bearbeitetes Rezept aus dem JSON-Dialog: bleibt derselbe Sound. */
+  replace(recipe: Recipe): void {
     this.commit(normalizeRecipe(recipe));
   }
 
   undo(): void {
-    const { past, future, recipe } = this.state;
+    const { past, future } = this.state;
     if (!past.length) return;
     this.mergeKey = null;
-    this.set({ recipe: past[past.length - 1], past: past.slice(0, -1), future: [recipe, ...future] });
+    this.set({ ...past[past.length - 1], past: past.slice(0, -1), future: [this.step(), ...future] });
   }
 
   redo(): void {
-    const { past, future, recipe } = this.state;
+    const { past, future } = this.state;
     if (!future.length) return;
     this.mergeKey = null;
-    this.set({ recipe: future[0], past: [...past, recipe], future: future.slice(1) });
+    this.set({ ...future[0], past: [...past, this.step()], future: future.slice(1) });
   }
 
   /** Konsolen-Grenzen an/aus (wirken nur im Retro-Modus). */

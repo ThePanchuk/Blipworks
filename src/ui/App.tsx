@@ -9,10 +9,12 @@ import {
   consoleLimits,
   MAX_LAYERS,
   MAX_SAMPLE_SECONDS,
+  normalizeRecipe,
   parseRecipe,
   render,
   sampleVersion,
   serializeRecipe,
+  usedSamples,
   variationRecipes,
   variantLabel,
   waveformPath,
@@ -22,18 +24,30 @@ import {
   type Recipe,
 } from '../engine';
 import type { ParamDef } from '../app/params';
-import { importAudioFile, isAudioFile, pickAudioFile } from '../app/samplebank';
+import { MAX_PROJECT_NAME, type Library, type Project, type SavedSound } from '../app/library';
+import { importAudioFile, isAudioFile, loadSamples, pickAudioFile } from '../app/samplebank';
 import { exportSound } from '../app/encoders';
-import { downloadBytes, downloadRecipe, loadExportSettings, pickRecipeFile, renderCached, saveExportSettings } from '../app/session';
+import {
+  downloadBytes,
+  downloadRecipe,
+  loadExportSettings,
+  loadShelfView,
+  pickRecipeFile,
+  renderCached,
+  saveExportSettings,
+  saveShelfView,
+  type ShelfView,
+} from '../app/session';
 import type { SoundStore, TabId } from '../app/store';
 import { playSamples, stopPlayback } from '../audio/player';
+import { MySounds, type MySoundsActions } from './MySounds';
 import { BasicsTab, EffectsTab, ExportTab, LayersTab, WaveDisplay, type ExportActions, type LayerActions } from './panels';
 import type { SliderHandlers } from './ParamSlider';
 import { Balloon, Button, Checkbox, Group, Radio, Tabs, TaskPanel, ToolButton, ToolSeparator } from './xp/controls';
 import { AppIcon, CategoryIcon, LayerIcon, DiceIcon, ExportIcon, InfoIcon, NewIcon, OpenIcon, PlayIcon, SaveIcon, StopIcon, UndoIcon, WandIcon, WarningIcon } from './xp/icons';
 import { TooltipLayer } from './xp/Tooltip';
 import { MenuBar, type MenuDef } from './xp/MenuBar';
-import { Dialog, TitleBar } from './xp/Window';
+import { ConfirmDialog, Dialog, PromptDialog, TitleBar } from './xp/Window';
 import './app.css';
 
 const TABS: readonly { id: TabId; label: string }[] = [
@@ -59,7 +73,9 @@ const SHORTCUTS: readonly [string, string][] = [
   ['1 – 8', 'Pick a sound category'],
   ['Ctrl+Z / Ctrl+Y', 'Undo / Redo'],
   ['Ctrl+N', 'New sound from the category preset'],
-  ['Ctrl+O / Ctrl+S', 'Open / save a recipe'],
+  ['Ctrl+S', 'Save the sound in My sounds'],
+  ['Ctrl+O', 'Open a recipe file'],
+  ['Ctrl+Shift+S', 'Save the sound as a recipe file'],
   ['Ctrl+E', 'Export audio (WAV, OGG or MP3)'],
   ['F2', 'Rename the sound'],
   ['F1', 'Show this list'],
@@ -67,6 +83,14 @@ const SHORTCUTS: readonly [string, string][] = [
 ];
 
 type DialogId = 'about' | 'keys' | 'recipe' | null;
+
+/** Nachfragen zu „My sounds“. */
+type Ask =
+  | { kind: 'newProject' }
+  | { kind: 'renameProject'; project: Project }
+  | { kind: 'removeProject'; project: Project }
+  | { kind: 'removeSound'; sound: SavedSound }
+  | null;
 
 /** Ziel einer Taste ist ein Eingabefeld, in dem Buchstaben getippt werden. */
 function isTyping(t: EventTarget | null): boolean {
@@ -77,8 +101,9 @@ function usesSpace(t: EventTarget | null): boolean {
   return isTyping(t) || t instanceof HTMLButtonElement || (t instanceof HTMLElement && t.getAttribute('role') === 'menuitem');
 }
 
-export function App({ store }: { store: SoundStore }) {
+export function App({ store, library }: { store: SoundStore; library: Library }) {
   const state = useSyncExternalStore(store.subscribe, store.getState);
+  const lib = useSyncExternalStore(library.subscribe, library.getState);
   const r = state.recipe;
   // neu rechnen auch dann, wenn eine Aufnahme nachgeladen wurde
   const samplesVer = sampleVersion();
@@ -88,10 +113,13 @@ export function App({ store }: { store: SoundStore }) {
   const [autoPlay, setAutoPlay] = useState(true);
   const [showTasks, setShowTasks] = useState(true);
   const [showStatus, setShowStatus] = useState(true);
-  const [panels, setPanels] = useState({ tasks: true, library: true, world: true, details: true });
+  const [panels, setPanels] = useState({ tasks: true, mine: true, library: true, world: true, details: true });
   const [maximized, setMaximized] = useState(false);
   const [hint, setHint] = useState('');
   const [dialog, setDialog] = useState<DialogId>(null);
+  const [ask, setAsk] = useState<Ask>(null);
+  const closeAsk = useCallback(() => setAsk(null), []);
+  const [shelf, setShelf] = useState(loadShelfView);
   const [balloon, setBalloon] = useState<{ title: string; text: string } | null>(null);
   const [play, setPlay] = useState({ id: 0, on: false });
   const [dragging, setDragging] = useState(false);
@@ -157,6 +185,45 @@ export function App({ store }: { store: SoundStore }) {
       setHint('');
     }
   }, [exportBusy, exportSettings, store, say]);
+
+  const changeShelf = useCallback((patch: Partial<ShelfView>) => {
+    setShelf((v) => {
+      const next = { ...v, ...patch };
+      saveShelfView(next);
+      return next;
+    });
+  }, []);
+
+  /** In „My sounds“ ablegen; danach speichert sich der Sound bei jeder Änderung selbst. */
+  const keep = useCallback(() => {
+    if (document.activeElement === nameRef.current) nameRef.current?.blur(); // getippten Namen übernehmen
+    const { recipe } = store.getState();
+    if (library.get(store.saved)) {
+      void library.flush();
+      say(`“${recipe.name}” is already in My sounds. Changes are saved automatically.`, 'Saved');
+      return;
+    }
+    const s = library.add(recipe, shelf.target);
+    store.link(s.id);
+    setShowTasks(true);
+    setPanels((p) => ({ ...p, mine: true }));
+    const project = library.getState().projects.find((p) => p.id === s.project);
+    say(`“${recipe.name}” is now in My sounds${project ? `, project “${project.name}”` : ''}. Later changes are saved automatically.`, 'Saved');
+  }, [store, library, say, shelf.target]);
+
+  /** Neuester Klick gewinnt, falls Aufnahmen erst geladen werden müssen. */
+  const opening = useRef('');
+  const openSound = useCallback(
+    async (s: SavedSound) => {
+      opening.current = s.id;
+      changeShelf({ target: s.project });
+      await loadSamples(usedSamples(s.recipe));
+      if (opening.current !== s.id) return;
+      const fresh = library.get(s.id);
+      if (fresh) run(() => store.openSaved(fresh.recipe, fresh.id));
+    },
+    [store, library, run, changeShelf],
+  );
 
   const save = useCallback(() => {
     downloadRecipe(store.getState().recipe);
@@ -279,10 +346,35 @@ export function App({ store }: { store: SoundStore }) {
     [doExport, exportSettings, store, save, open],
   );
 
+  const shelfActions: MySoundsActions = useMemo(
+    () => ({
+      open: (s) => void openSound(s),
+      save: keep,
+      rename,
+      copy: () => {
+        const { recipe } = store.getState();
+        const old = library.get(store.saved);
+        const s = library.add(normalizeRecipe({ ...recipe, name: `Copy of ${recipe.name}` }), old?.project ?? null);
+        store.openSaved(s.recipe, s.id);
+      },
+      remove: (sound) => setAsk({ kind: 'removeSound', sound }),
+      move: (s, project) => {
+        library.move(s.id, project);
+        changeShelf({ target: project });
+      },
+      newProject: () => setAsk({ kind: 'newProject' }),
+      renameProject: (project) => setAsk({ kind: 'renameProject', project }),
+      removeProject: (project) => setAsk({ kind: 'removeProject', project }),
+    }),
+    [store, library, keep, rename, openSound, changeShelf],
+  );
+  const savedSound = library.get(store.saved);
+  const savedProject = lib.projects.find((p) => p.id === savedSound?.project);
+
   // Tastenkürzel
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (dialog) return;
+      if (dialog || ask) return;
       const k = e.key;
       const ctrl = e.ctrlKey || e.metaKey;
       if (ctrl && !e.altKey) {
@@ -293,7 +385,7 @@ export function App({ store }: { store: SoundStore }) {
           y: redo,
           n: newSound,
           o: () => void open(),
-          s: save,
+          s: e.shiftKey ? save : keep,
           e: () => void doExport(),
         };
         if (map[lower]) {
@@ -331,15 +423,17 @@ export function App({ store }: { store: SoundStore }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [dialog, undo, redo, newSound, open, save, doExport, rename, doStop, doPlay, gen, mut, pick]);
+  }, [dialog, ask, undo, redo, newSound, open, save, keep, doExport, rename, doStop, doPlay, gen, mut, pick]);
 
   const menus: MenuDef[] = [
     {
       label: '&File',
       items: [
         { label: '&New sound', shortcut: 'Ctrl+N', hint: 'Start again from the preset of this category.', onSelect: newSound },
-        { label: '&Open recipe...', shortcut: 'Ctrl+O', hint: 'Open a saved .blip recipe.', onSelect: () => void open() },
-        { label: '&Save recipe...', shortcut: 'Ctrl+S', hint: 'Save this sound as a .blip recipe.', onSelect: save },
+        { label: '&Save in My sounds', shortcut: 'Ctrl+S', hint: 'Keep this sound in the list on the left. Later changes are saved automatically.', onSelect: keep },
+        { separator: true },
+        { label: '&Open recipe file...', shortcut: 'Ctrl+O', hint: 'Open a .blip recipe file.', onSelect: () => void open() },
+        { label: 'Save as &recipe file...', shortcut: 'Ctrl+Shift+S', hint: 'Save this sound as a .blip file, for example to share it.', onSelect: save },
         { separator: true },
         { label: '&Export audio', shortcut: 'Ctrl+E', disabled: exportBusy !== null, hint: 'Save the sound as WAV, OGG or MP3 with the settings of the Export tab.', onSelect: () => void doExport() },
         { label: 'Export se&ttings...', hint: 'Choose format, level and variations.', onSelect: () => store.setTab('export') },
@@ -451,7 +545,7 @@ export function App({ store }: { store: SoundStore }) {
           onMaximize={() => setMaximized((v) => !v)}
           onClose={desktopOnly}
           maximized={maximized}
-          inactive={dialog !== null}
+          inactive={dialog !== null || ask !== null}
         />
         <MenuBar menus={menus} onHint={setHint} />
         <div className="xp-toolbar" role="toolbar" aria-label="Main toolbar">
@@ -466,8 +560,8 @@ export function App({ store }: { store: SoundStore }) {
           <ToolButton icon={<UndoIcon redo />} label="Redo" showLabel={false} data-tip="Redo (Ctrl+Y)" disabled={!store.canRedo} onClick={redo} {...toolHint('Redo what was undone.')} />
           <ToolSeparator />
           <ToolButton icon={<NewIcon />} label="New" showLabel={false} data-tip="New sound (Ctrl+N)" onClick={newSound} {...toolHint('Start again from the preset of this category.')} />
-          <ToolButton icon={<OpenIcon />} label="Open recipe" showLabel={false} data-tip="Open recipe (Ctrl+O)" onClick={() => void open()} {...toolHint('Open a saved .blip recipe.')} />
-          <ToolButton icon={<SaveIcon />} label="Save recipe" showLabel={false} data-tip="Save recipe (Ctrl+S)" onClick={save} {...toolHint('Save this sound as a .blip recipe.')} />
+          <ToolButton icon={<OpenIcon />} label="Open recipe" showLabel={false} data-tip="Open recipe file (Ctrl+O)" onClick={() => void open()} {...toolHint('Open a .blip recipe file.')} />
+          <ToolButton icon={<SaveIcon />} label="Save in My sounds" showLabel={false} data-tip="Save in My sounds (Ctrl+S)" onClick={keep} {...toolHint('Keep this sound in the list on the left.')} />
           <ToolSeparator />
           <ToolButton
             icon={<ExportIcon />}
@@ -492,9 +586,21 @@ export function App({ store }: { store: SoundStore }) {
                 <button type="button" className="xp-tasklink" onClick={mut}>
                   <WandIcon size={16} /> Mutate this sound
                 </button>
-                <button type="button" className="xp-tasklink" onClick={save}>
-                  <SaveIcon size={16} /> Save recipe
+                <button type="button" className="xp-tasklink" onClick={() => store.setTab('export')}>
+                  <ExportIcon size={16} /> Export this sound
                 </button>
+              </TaskPanel>
+              <TaskPanel title="My sounds" open={panels.mine} onToggle={() => setPanels((p) => ({ ...p, mine: !p.mine }))}>
+                <MySounds
+                  library={library}
+                  current={store.saved}
+                  target={shelf.target}
+                  closed={shelf.closed}
+                  onTarget={(target) => changeShelf({ target })}
+                  onClosed={(closed) => changeShelf({ closed })}
+                  onListKey={onListKey}
+                  actions={shelfActions}
+                />
               </TaskPanel>
               <TaskPanel title="Game sounds" open={panels.library} onToggle={() => setPanels((p) => ({ ...p, library: !p.library }))}>
                 <CategoryList cats={CATEGORIES.filter((c) => c.group === 'arcade')} recipe={r} onPick={pick} onVariant={pickVariant} label="Game sound categories" />
@@ -518,6 +624,7 @@ export function App({ store }: { store: SoundStore }) {
                 <span>
                   Layers: {r.layers.length} · Seed: {r.seed}
                 </span>
+                <span>{savedSound ? `Saved in: ${savedProject?.name ?? 'My sounds'}` : 'Not saved in My sounds yet'}</span>
                 {limits && (
                   <span>
                     Chip channels: {channelsUsed(r)} of {CONSOLE.channels}
@@ -616,13 +723,67 @@ export function App({ store }: { store: SoundStore }) {
       <TooltipLayer />
       {dialog === 'about' && <AboutDialog onClose={() => setDialog(null)} />}
       {dialog === 'keys' && <KeysDialog onClose={() => setDialog(null)} />}
+      {ask?.kind === 'newProject' && (
+        <PromptDialog
+          title="New project"
+          label="Name of the project, for example the name of your game:"
+          maxLength={MAX_PROJECT_NAME}
+          check={(t) => library.projectNameError(t)}
+          onClose={closeAsk}
+          onSubmit={(t) => {
+            changeShelf({ target: library.addProject(t).id });
+            setAsk(null);
+          }}
+        />
+      )}
+      {ask?.kind === 'renameProject' && (
+        <PromptDialog
+          title="Rename project"
+          label="New name:"
+          initial={ask.project.name}
+          maxLength={MAX_PROJECT_NAME}
+          check={(t) => library.projectNameError(t, ask.project.id)}
+          onClose={closeAsk}
+          onSubmit={(t) => {
+            library.renameProject(ask.project.id, t);
+            setAsk(null);
+          }}
+        />
+      )}
+      {ask?.kind === 'removeProject' && (
+        <ConfirmDialog
+          title="Delete project"
+          onClose={closeAsk}
+          onYes={() => {
+            library.removeProject(ask.project.id);
+            setAsk(null);
+          }}
+        >
+          <p>Delete the project “{ask.project.name}”?</p>
+          <p>Its sounds are kept. You find them below the projects in My sounds.</p>
+        </ConfirmDialog>
+      )}
+      {ask?.kind === 'removeSound' && (
+        <ConfirmDialog
+          title="Delete sound"
+          onClose={closeAsk}
+          onYes={() => {
+            library.remove(ask.sound.id);
+            store.unlink(ask.sound.id);
+            setAsk(null);
+          }}
+        >
+          <p>Delete “{ask.sound.recipe.name}” from My sounds?</p>
+          <p>It stays open until you pick another sound, so you can still save it again.</p>
+        </ConfirmDialog>
+      )}
       {dialog === 'recipe' && (
         <RecipeDialog
           recipe={r}
           onClose={() => setDialog(null)}
           onApply={(rec) => {
             setDialog(null);
-            run(() => store.load(rec));
+            run(() => store.replace(rec));
           }}
         />
       )}

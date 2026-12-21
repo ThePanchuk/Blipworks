@@ -494,3 +494,79 @@
 .bw-export-go .xp-btn {
   min-width: 96px;
 }
+
+/* „My sounds“: Ordnerbaum, Suche und Befehle zur Auswahl */
+.bw-search {
+  width: 100%;
+  margin-bottom: 4px;
+}
+.bw-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 230px;
+  overflow-y: auto;
+  margin: 0 -4px;
+}
+.bw-shelf .bw-variants {
+  margin-left: 11px;
+  padding-left: 6px;
+}
+.bw-sound {
+  justify-content: flex-start;
+  align-items: center;
+  flex: none;
+}
+.bw-sound svg,
+.bw-shelf-tasks svg,
+.bw-shelf-warn svg {
+  flex: none;
+}
+.bw-ellipsis {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bw-folder.is-picked {
+  background: #dbe6fb;
+  border-color: #7da2ce;
+}
+.bw-empty {
+  padding: 2px 6px;
+}
+.bw-shelf-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #b4c4ec;
+}
+.bw-shelf-tasks .xp-tasklink {
+  max-width: 100%;
+}
+.bw-shelf-move {
+  margin-bottom: 2px;
+}
+.bw-shelf-move .xp-select {
+  flex: 1;
+  min-width: 0;
+  max-width: 150px;
+}
+.bw-shelf-warn {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 4px 6px;
+  background: #ffffe1;
+  border: 1px solid #aca899;
+}
+.xp-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 260px;
+  margin-bottom: 8px;
+}

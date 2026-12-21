@@ -262,3 +262,22 @@ Nächster Schritt unverändert: Feedback zu Etappe 7, dann Etappe 8 (Bibliothek 
 - Browser-Build für itch.io: `node scripts/build-itch.mjs` (Vite-Modus `itch`, relative Pfade, ZIP nach `itch-build/`).
 - `.github/workflows/itch.yml`: bei Tag `v*` oder per Knopfdruck Browser-Version + Installer per butler auf itch.io.
 - Ablauf und Regeln in `docs/MAINTAINER.md`, Abschnitt „itch.io“.
+
+## 2026-12-21 – Etappe 8: Bibliothek + Projekte ✅
+
+- **„My sounds“** in der Aufgabenleiste: gespeicherte Sounds als Ordnerbaum nach Projekten, Suche (Name,
+  Kategorie, Variante, Projekt), darunter die Befehle zur Auswahl wie im XP-Explorer: umbenennen, Projekt
+  wechseln, Kopie, löschen (mit Nachfrage), Projekt anlegen/umbenennen/löschen (Sounds bleiben erhalten).
+- **Autosave:** Änderungen am geöffneten Sound (auch Mutate) landen sofort in seinem Eintrag. Generate, andere
+  Kategorie/Variante, Retro/Realistic und Datei-Öffnen beginnen einen neuen Sound und überschreiben nichts.
+  Rückgängig weiß, zu welchem Eintrag ein Stand gehört (`doc`/`links` in `store.ts`).
+- **Strg+S speichert jetzt in „My sounds“**; die .blip-Datei liegt auf Strg+Umschalt+S („Save as recipe file“).
+- **Technik:** `src/app/library.ts` (Datenmodell, Suche, Autosave), `src/app/db.ts` (IndexedDB v2 mit `sounds` und
+  `projects`), `src/ui/MySounds.tsx`. Aufnahmen werden erst beim Öffnen geladen; aufgeräumt wird nur, wenn die
+  Bibliothek vollständig gelesen wurde. Schreibfehler meldet die Leiste.
+- **209 Tests** grün, Typprüfung und Build sauber. Im Browser geprüft: Projekt anlegen, speichern, ändern,
+  Generate, neu laden, wieder öffnen. Noch nicht im Browser geprüft: Lösch- und Umbenenn-Dialoge, Suche,
+  Sounds mit eigenen Aufnahmen aus der Bibliothek, Handy-Breite, Desktop-App.
+- Bekannte Grenze: derselbe Sound in zwei Browser-Tabs gleichzeitig → die letzte Änderung gewinnt.
+
+Nächster Schritt: offene Prüfungen, Feedback, dann Etappe 9 (Desktop-App fertigstellen).

@@ -3,61 +3,45 @@
  * Ablage im Browser-Speicher (IndexedDB – Aufnahmen sind zu groß für localStorage).
  * Dekodiert wird mit dem Audio-Decoder des Browsers bzw. der Desktop-App, also offline.
  */
-import { getSample, prepareSample, registerSample, type SampleData } from '../engine';
+import { getSample, hasSample, prepareSample, registerSample, type SampleData } from '../engine';
+import { withStore } from './db';
 
-const DB = 'blipworks';
-const STORE = 'samples';
 /** Größere Dateien lehnen wir ab, bevor der Decoder lange rechnet. */
 export const MAX_FILE_BYTES = 60 * 1024 * 1024;
 export const AUDIO_ACCEPT = '.wav,.ogg,.mp3,.oga,.flac,.m4a,audio/*';
 
-function openDb(): Promise<IDBDatabase | null> {
-  return new Promise((resolve) => {
-    if (typeof indexedDB === 'undefined') return resolve(null);
-    const req = indexedDB.open(DB, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id' });
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(null);
-  });
-}
-
 /** Aufnahme dauerhaft ablegen (Fehler werden still geschluckt – dann fehlt sie nach dem Neustart). */
 export async function storeSample(s: SampleData): Promise<void> {
-  const db = await openDb();
-  if (!db) return;
-  await new Promise<void>((resolve) => {
-    const tx = db.transaction(STORE, 'readwrite');
-    tx.objectStore(STORE).put({ id: s.id, name: s.name, rate: s.rate, data: s.data });
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => resolve();
+  await withStore('samples', 'readwrite', (st) => void st.put({ id: s.id, name: s.name, rate: s.rate, data: s.data }));
+}
+
+/** Holt Aufnahmen in den Arbeitsspeicher, die ein Sound braucht (schon geladene kosten nichts). */
+export async function loadSamples(ids: readonly string[]): Promise<void> {
+  const missing = ids.filter((id) => !hasSample(id));
+  if (!missing.length) return;
+  await withStore('samples', 'readonly', (st) => {
+    for (const id of missing) {
+      const req = st.get(id);
+      req.onsuccess = () => {
+        const v = req.result as SampleData | undefined;
+        if (v) registerSample({ id: v.id, name: v.name, rate: v.rate, data: v.data });
+      };
+    }
   });
-  db.close();
 }
 
 /**
- * Beim Start: die benötigten Aufnahmen laden, alle anderen löschen.
- * (Solange es keine Bibliothek gibt, braucht nur der aktuelle Sound seine Aufnahmen –
- * Etappe 8 ändert das.)
+ * Löscht Aufnahmen, die weder ein gespeicherter Sound noch die laufende Sitzung braucht.
+ * Nur aufrufen, wenn die Bibliothek vollständig gelesen wurde – sonst gingen Aufnahmen verloren.
  */
-export async function restoreSamples(keep: string[]): Promise<void> {
-  const db = await openDb();
-  if (!db) return;
-  await new Promise<void>((resolve) => {
-    const tx = db.transaction(STORE, 'readwrite');
-    const st = tx.objectStore(STORE);
-    const req = st.openCursor();
+export async function cleanSamples(keep: readonly string[]): Promise<void> {
+  const wanted = new Set(keep);
+  await withStore('samples', 'readwrite', (st) => {
+    const req = st.getAllKeys();
     req.onsuccess = () => {
-      const c = req.result;
-      if (!c) return;
-      const v = c.value as SampleData;
-      if (keep.includes(v.id)) registerSample({ id: v.id, name: v.name, rate: v.rate, data: v.data });
-      else c.delete();
-      c.continue();
+      for (const id of req.result as string[]) if (!wanted.has(id) && !hasSample(id)) st.delete(id);
     };
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => resolve();
   });
-  db.close();
 }
 
 export interface ImportResult {
