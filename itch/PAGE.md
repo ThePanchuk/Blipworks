@@ -13,7 +13,7 @@ Downloads für Windows und macOS. Texte für Nutzer auf Englisch.
 | Short description or tagline | `Sound effects for your game, from 8-bit blips to realistic blasts. Free and offline.` |
 | Classification | Tools |
 | Kind of project | HTML (im Browser nutzbar), Downloads kommen zusätzlich als eigene Uploads dazu |
-| Release status | In development (Version 0.7, Bibliothek und JS-Player fehlen noch) |
+| Release status | Released (seit Version 1.0, 2026-12-22; vorher In development) |
 | Pricing | No payments |
 | Uploads | `html5`: `itch-build/blipworks-html.zip` (aus `node scripts/build-itch.mjs`), Haken „This file will be played in the browser“. `windows` + `mac`: Installer von thepanchuk.com, per butler über `.github/workflows/itch.yml` |
 | Tags (max. 10) | `sound-effects`, `sfx`, `audio`, `8-bit`, `retro`, `game-development`, `generator`, `procedural`, `open-source`, `windows-xp` |
@@ -54,7 +54,7 @@ Downloads für Windows und macOS. Texte für Nutzer auf Englisch.
 | Feld | Datei |
 |---|---|
 | Cover image (630 × 500) | `itch/images/cover-630x500.png` |
-| Screenshots (in dieser Reihenfolge) | `itch/screenshots/1-retro-coin.png` … `5-rain-loop.png` |
+| Screenshots (in dieser Reihenfolge) | `itch/screenshots/1-retro-coin.png` … `5-rain-loop.png`, seit 1.0 zusätzlich `7-web-game.png` |
 | Gameplay video or trailer | keins |
 | Theme → Banner (Header) | `itch/images/logo-banner.png` (1280 × 240, volle Kopfbreite, Hintergrund = Verlauf der Titelleiste, mittig) |
 | Theme → Background | `itch/images/page-background.jpg` (2560 × 1440; Repeat: None, Align: Center, Fixed) |
@@ -93,6 +93,7 @@ JPG speichern. Die Screenshots sind die Portfolio-Bilder (`portfolio/previews/`)
 <li><strong>Your own recordings:</strong> drag an audio file in and use it as a layer.</li>
 <li><strong>Export</strong> as WAV (16/24 bit), OGG or MP3, or 3, 5 or 10 variations at once, so your footsteps don't all sound the same.</li>
 <li><strong>My sounds:</strong> save sounds, sort them into projects and search them. Changes are saved automatically.</li>
+<li><strong>Play them in web games:</strong> a small JavaScript player plays your sounds straight from their recipes, without audio files. A sound is only about 1 KB.</li>
 </ul>
 <h4>Browser or download</h4>
 <ul>
@@ -103,8 +104,8 @@ JPG speichern. Die Screenshots sind die Portfolio-Bilder (`portfolio/previews/`)
 <h4>Open source, and made to work with Claude</h4>
 <p>Blipworks is open source (GPL-3.0). The full code is on GitHub: <a href="https://github.com/ThePanchuk/Blipworks">github.com/ThePanchuk/Blipworks</a></p>
 <p>The repository comes with a guide for <a href="https://claude.ai">Claude</a> (<code>CLAUDE.md</code>), so you can drive Blipworks from Claude: download or clone the repo, open the folder in Claude Code or the Claude desktop app and tell it what you need, for example <em>“Start Blipworks”</em>, <em>“Make ten retro coin sounds for my game”</em> or <em>“Add a sound category for swords”</em>. Claude reads the guide on its own.</p>
-<h4>Still in the works</h4>
-<p>This is version 0.9. Coming next: a small JavaScript player that plays recipes directly in your game.</p>
+<h4>For JavaScript games</h4>
+<p>Choose <em>File → Use in a web game</em>. Blipworks saves a small player script and a <code>sounds.json</code> with your sounds, and shows the two lines of code you need. The player is MIT-licensed, so you can ship it in any game, free or commercial. A guide and an example game come with it.</p>
 <h4>Keyboard</h4>
 <table><thead><tr><th></th><th>Key</th></tr></thead><tbody>
 <tr><td>Play / stop</td><td>Space or P / Esc</td></tr>
@@ -119,7 +120,7 @@ JPG speichern. Die Screenshots sind die Portfolio-Bilder (`portfolio/previews/`)
 <h4>Licence of your sounds</h4>
 <p>The sounds you make are yours. Use them in any game, free or commercial, no credit needed.</p>
 <h4>Credits</h4>
-<p>© 2026 ThePanchuk. Licensed under GPL-3.0.<br>
+<p>© 2026 ThePanchuk. Licensed under GPL-3.0; the player for web games is also available under MIT.<br>
 OGG/MP3 export with wasm-media-encoders (MIT) and LAME (LGPL). The XP look is a homage drawn from scratch; no Microsoft assets are included.</p>
 ```
 

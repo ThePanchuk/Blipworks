@@ -71,3 +71,26 @@ Platzhalter `DEVLOG-HEADER`, `SCREENSHOT-RETRO`, `SCREENSHOT-LAYERS` beim Anlege
 <p>A small JavaScript player that plays recipes directly in your game, without audio files.</p>
 <p>Which sound is still missing? Tell me in the comments.</p>
 ```
+
+# Dritter Devlog-Eintrag (Version 1.0)
+
+| Feld | Wert |
+|---|---|
+| Title | `Blipworks 1.0: play your sounds in web games, without audio files` |
+| Type | Major Update |
+| Tags | `update`, `sound-effects`, `open-source` |
+| Bilder im Text | oben `itch/screenshots/7-web-game.png` |
+
+```html
+<p><img src="SCREENSHOT-WEB-GAME"></p>
+<p><strong>Blipworks 1.0 is here. Your sounds can now play directly in JavaScript games, straight from their recipes.</strong></p>
+<p><strong>Use in a web game</strong></p>
+<p>Choose <em>File → Use in a web game</em>, or click a project and pick <em>Use in a web game</em>. Blipworks saves two things: a small player script and a <code>sounds.json</code> with your sounds. Add two lines to your game and call <code>sfx.play("Coin")</code>. No WAV or MP3 files to ship: a sound is only about 1 KB, and the player is about 12 KB.</p>
+<p><strong>Made for games</strong></p>
+<p>Load a sound with a few variations, and each play picks a different one, so coins and footsteps don't repeat. You can change volume, pitch and stereo position per sound, loop engines and rain and change their pitch while they play. If too many sounds play at once, the oldest one makes room. And the player takes care of the browser rule that audio may only start after the first click or key press.</p>
+<p><strong>Free for any game</strong></p>
+<p>The player is MIT-licensed, so you can use it in any game, free or commercial. It comes with a guide and a small example game, <em>Coin Cart</em>, that shows everything on a single page.</p>
+<p><strong>Why 1.0?</strong></p>
+<p>With this, everything I planned is in: retro and realistic sounds, layers and effects, export, My sounds with projects, the desktop app and now the player. From here on it's about more sounds and your ideas.</p>
+<p>Which sound is still missing? Tell me in the comments.</p>
+```
