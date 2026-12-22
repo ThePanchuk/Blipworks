@@ -79,10 +79,10 @@ Platzhalter `DEVLOG-HEADER`, `SCREENSHOT-RETRO`, `SCREENSHOT-LAYERS` beim Anlege
 | Title | `Blipworks 1.0: play your sounds in web games, without audio files` |
 | Type | Major Update |
 | Tags | `update`, `sound-effects`, `open-source` |
-| Bilder im Text | oben `itch/screenshots/7-web-game.png` |
+| Bilder | kein Bild im Text: `7-web-game.png` ist zugleich Projekt-Screenshot, itch.io zeigt es daher von selbst als Titelbild über dem Post (sonst stünde es doppelt da) |
+| Veröffentlicht | 2026-12-22, https://thepanchuk.itch.io/blipworks/devlog/1892015 |
 
 ```html
-<p><img src="SCREENSHOT-WEB-GAME"></p>
 <p><strong>Blipworks 1.0 is here. Your sounds can now play directly in JavaScript games, straight from their recipes.</strong></p>
 <p><strong>Use in a web game</strong></p>
 <p>Choose <em>File → Use in a web game</em>, or click a project and pick <em>Use in a web game</em>. Blipworks saves two things: a small player script and a <code>sounds.json</code> with your sounds. Add two lines to your game and call <code>sfx.play("Coin")</code>. No WAV or MP3 files to ship: a sound is only about 1 KB, and the player is about 12 KB.</p>

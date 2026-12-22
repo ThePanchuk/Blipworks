@@ -302,7 +302,7 @@ Nächster Schritt unverändert: Feedback zu Etappe 7, dann Etappe 8 (Bibliothek 
 - **Veröffentlicht am 2026-12-21:** Webseite, Installer für Windows + Mac (Selbsttest auf beiden bestanden), itch.io
   (html5/windows/mac 0.9.0, neue Seitenbeschreibung, Devlog https://thepanchuk.itch.io/blipworks/devlog/1889729).
 
-## 2026-12-21 – Etappe 10: Player-Bibliothek ✅ (Version 1.0.0, noch nicht veröffentlicht)
+## 2026-12-21 – Etappe 10: Player-Bibliothek ✅ (Version 1.0.0)
 
 - **Player** (`src/player/`, Klasse `BlipPlayer`): spielt Rezepte direkt im Browser-Spiel, mit derselben Engine wie das
   Programm. Gerechnet wird einmal beim Laden, danach nur noch abgespielt. 27 KB, gepackt ~12 KB, keine Abhängigkeiten.
@@ -326,4 +326,9 @@ Nächster Schritt unverändert: Feedback zu Etappe 7, dann Etappe 8 (Bibliothek 
   mit `// SPDX-License-Identifier: MIT OR GPL-3.0-only`; `scripts/player-plugin.mjs` bricht ab, wenn der Player eine
   Datei ohne diese Zeile enthielte.
 
-Nächster Schritt: Version 1.0.0 veröffentlichen (Webseite, Installer, itch.io nach Rückfrage).
+- **Veröffentlicht am 2026-12-22:** Webseite, Installer für Windows + Mac (der Mac-Build lief erst im zweiten Versuch:
+  GitHub hatte 15 Minuten lang keinen macOS-Rechner frei, Abbruch ohne Fehler im Code), itch.io (html5/windows/mac
+  1.0.0, Status „Released“, Abschnitt „For JavaScript games“, 6. Screenshot `7-web-game.png`, Devlog
+  https://thepanchuk.itch.io/blipworks/devlog/1892015).
+
+Alle 10 Etappen aus `docs/PLAN.md` sind fertig. Nächster Schritt: Feedback des Nutzers.
